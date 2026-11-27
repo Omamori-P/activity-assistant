@@ -15,6 +15,7 @@ function migrate(db: DatabaseSync): void {
       selected_plan_version_id TEXT,
       final_pack_id TEXT,
       preferences_open INTEGER NOT NULL DEFAULT 0,
+      is_demo INTEGER NOT NULL DEFAULT 0,
       event_date TEXT NOT NULL,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -149,6 +150,17 @@ function migrate(db: DatabaseSync): void {
 
     CREATE INDEX IF NOT EXISTS idx_preferences_activity
       ON preference_responses(activity_id, updated_at);
+
+    CREATE TABLE IF NOT EXISTS deletion_events (
+      id TEXT PRIMARY KEY,
+      activity_id TEXT NOT NULL,
+      trigger_kind TEXT NOT NULL,
+      record_counts_json TEXT NOT NULL,
+      deleted_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_deletion_events_deleted
+      ON deletion_events(deleted_at DESC);
   `);
 
   const activityColumns = db.prepare("PRAGMA table_info(activities)").all() as Array<{ name: string }>;
@@ -157,6 +169,9 @@ function migrate(db: DatabaseSync): void {
   }
   if (!activityColumns.some((column) => column.name === "final_pack_id")) {
     db.exec("ALTER TABLE activities ADD COLUMN final_pack_id TEXT");
+  }
+  if (!activityColumns.some((column) => column.name === "is_demo")) {
+    db.exec("ALTER TABLE activities ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0");
   }
   const generationColumns = db.prepare("PRAGMA table_info(ai_generations)").all() as Array<{ name: string }>;
   if (!generationColumns.some((column) => column.name === "plan_version_id")) {

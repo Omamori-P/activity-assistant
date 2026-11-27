@@ -22,7 +22,7 @@ export default async function FinalPackPage({
   const pack = getCurrentFinalPack(activity);
 
   return (
-    <ConsoleShell activeStep="pack" organizerToken={organizerToken} eventName={activity.brief.name} statusLabel={pack ? `已定稿 · 修订 ${pack.revision}` : "尚未定稿"}>
+    <ConsoleShell activeStep="pack" organizerToken={organizerToken} eventName={activity.brief.name} statusLabel={pack ? `已定稿 · 修订 ${pack.revision}` : "尚未定稿"} synthetic={activity.isDemo}>
       <div className="button-row no-print" style={{ marginTop: 0, marginBottom: 18 }}>
         <Link className="secondary-button" href={`/a/${organizerToken}#pack`}>← 返回编排台</Link>
         {pack ? <><Link className="secondary-button" href={`/api/activities/${organizerToken}/final-pack/export?format=markdown`}>导出 Markdown</Link><Link className="secondary-button" href={`/api/activities/${organizerToken}/final-pack/export?format=json`}>导出 JSON</Link><PrintButton autoPrint={print === "1"} /></> : null}

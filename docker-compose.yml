@@ -8,9 +8,18 @@ services:
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
       DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
       DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      RETENTION_ADMIN_TOKEN: ${RETENTION_ADMIN_TOKEN:-}
+      RETENTION_AUTO_PURGE: ${RETENTION_AUTO_PURGE:-1}
     volumes:
       - activity-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     restart: unless-stopped
 
 volumes:
   activity-data:
+    name: activity-assistant-data

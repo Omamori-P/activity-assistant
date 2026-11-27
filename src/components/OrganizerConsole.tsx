@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BriefForm } from "@/components/BriefForm";
+import { ActivityDangerZone } from "@/components/ActivityDangerZone";
+import { AiRecordPanel } from "@/components/AiRecordPanel";
 import { FinalPackPanel } from "@/components/FinalPackPanel";
 import { PlanVersionPanel } from "@/components/PlanVersionPanel";
 import { PreferenceSignal } from "@/components/PreferenceSignal";
@@ -138,6 +140,7 @@ export function OrganizerConsole({ activity, initialPlans, initialPreferenceSumm
         </section>
         <PlanVersionPanel organizerToken={activity.organizerToken} plans={plans} revision={planRevision} onPlanChanged={() => { setPlanRevision((value) => value + 1); setPackRevision((value) => value + 1); router.refresh(); }} />
         <ReviewPanel organizerToken={activity.organizerToken} planRevision={planRevision} onReviewChanged={() => setPackRevision((value) => value + 1)} />
+        <AiRecordPanel organizerToken={activity.organizerToken} revision={planRevision} />
       </div>
       <aside className="a-aside">
         <section className="a-signal" id="preferences">
@@ -146,6 +149,7 @@ export function OrganizerConsole({ activity, initialPlans, initialPreferenceSumm
           <p>匿名回答只用于本次活动的偏好判断。</p>
           <PreferenceSignal activity={activity} initialSummary={initialPreferenceSummary} />
         </section>
+        <ActivityDangerZone organizerToken={activity.organizerToken} />
         <FinalPackPanel organizerToken={activity.organizerToken} revision={packRevision} onRevisionCreated={() => setPlanRevision((value) => value + 1)} />
       </aside>
     </div>

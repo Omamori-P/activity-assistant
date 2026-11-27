@@ -247,6 +247,7 @@ a { color: inherit; }
 .review-issue-head > div { display: flex; flex-wrap: wrap; gap: 6px; }
 .review-issue h3 { margin: 12px 0 8px; font-size: 15px; }
 .review-issue p { margin: 5px 0; }
+.raw-output { max-width: 100%; max-height: 280px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; border-radius: 10px; background: #f1f3f8; font-size: 11px; }
 
 @media (max-width: 1080px) {
   .a-shell { grid-template-columns: 190px minmax(0, 1fr); }

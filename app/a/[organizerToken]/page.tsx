@@ -27,6 +27,7 @@ export default async function OrganizerPage({ params }: { params: Promise<{ orga
       organizerToken={activity.organizerToken}
       eventName={activity.brief.name}
       statusLabel={statusLabels[activity.status]}
+      synthetic={activity.isDemo}
     >
       <OrganizerConsole
         activity={activity}

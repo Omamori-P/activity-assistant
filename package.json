@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prototype": "node scripts/serve-prototype.mjs"
+    "prototype": "node scripts/serve-prototype.mjs",
+    "evaluate:ai": "node scripts/run-ai-evaluation.mjs",
+    "db:backup": "node scripts/backup-database.mjs",
+    "db:restore": "node scripts/restore-database.mjs"
   },
   "dependencies": {
     "next": "16.4.6",

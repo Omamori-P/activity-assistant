@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+coverage
+test-results
+data
+backups
+evaluation
+prototype
+.git
+.env
+.env.*
+*.log
+*.tsbuildinfo

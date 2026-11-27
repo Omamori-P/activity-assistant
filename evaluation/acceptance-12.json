@@ -1,0 +1,114 @@
+{
+  "verifiedAt": "2026-11-27T18:33:40.349Z",
+  "realAi": true,
+  "syntheticDemo": true,
+  "plans": 3,
+  "opportunityCostRows": 3,
+  "submittedPreferences": 1,
+  "hardConflictResolved": true,
+  "reviewIssueCount": 9,
+  "acceptedP2": true,
+  "finalPackSections": 10,
+  "exportSnapshotIdsMatch": true,
+  "markdownSections": 10,
+  "printPdf": {
+    "path": "evaluation/demo-execution-pack.pdf",
+    "bytes": 624385
+  },
+  "participantLinkClosed": true,
+  "desktopOverflow": false,
+  "mobileOverflow": false,
+  "browserExceptions": 0,
+  "serverErrors": 0,
+  "durationMs": 101534,
+  "video": {
+    "path": "evaluation/demo-recording.webm",
+    "bytes": 4257594,
+    "frames": 425,
+    "fps": 5,
+    "durationMs": 85000,
+    "decodeVerified": true
+  },
+  "screenshots": [
+    "acceptance-12-create-mobile.png",
+    "acceptance-12-demo-desktop.png",
+    "acceptance-12-demo-mobile.png",
+    "acceptance-12-pack-desktop.png",
+    "acceptance-12-pack-mobile.png",
+    "acceptance-12-participant-mobile.png",
+    "acceptance-12-real-plans.png",
+    "acceptance-12-real-review.png"
+  ],
+  "stages": [
+    {
+      "name": "完整合成演示",
+      "elapsedMs": 11281,
+      "plans": 3,
+      "preferences": 8,
+      "reviewIssues": 4,
+      "finalPackSections": 10
+    },
+    {
+      "name": "手机查看与定稿后关闭",
+      "elapsedMs": 12871
+    },
+    {
+      "name": "手机创建简报",
+      "elapsedMs": 14661
+    },
+    {
+      "name": "真实 AI 生成三方案",
+      "elapsedMs": 56102,
+      "opportunityCostRows": 3
+    },
+    {
+      "name": "手机匿名提交偏好",
+      "elapsedMs": 58402,
+      "dietaryConflict": true
+    },
+    {
+      "name": "组织者接收偏好信号",
+      "elapsedMs": 59925,
+      "responses": 1
+    },
+    {
+      "name": "偏好收集关闭",
+      "elapsedMs": 60158
+    },
+    {
+      "name": "方案修订解决硬冲突",
+      "elapsedMs": 61438,
+      "version": 2
+    },
+    {
+      "name": "真实 AI 红队评审",
+      "elapsedMs": 89152,
+      "issueCount": 9
+    },
+    {
+      "name": "红队问题闭环",
+      "elapsedMs": 93129,
+      "issueCount": 9,
+      "acceptedP2": true
+    },
+    {
+      "name": "定稿与一致导出",
+      "elapsedMs": 93413,
+      "sections": 10,
+      "exports": [
+        "web",
+        "markdown",
+        "json"
+      ]
+    },
+    {
+      "name": "打印样式与 PDF 导出",
+      "elapsedMs": 94787,
+      "pdfBytes": 624385
+    },
+    {
+      "name": "桌面手机导出与链接关闭",
+      "elapsedMs": 96127
+    }
+  ]
+}

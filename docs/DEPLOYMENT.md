@@ -1,0 +1,108 @@
+# 部署与数据维护
+
+## 运行要求
+
+- Docker Engine 与 Docker Compose v2
+- Node.js 22（仅本地开发、测试和数据库脚本需要）
+- 可选：DeepSeek API Key。未配置时，一键合成演示仍可使用，真实 AI 生成与红队评审不可用。
+
+## Docker Compose 启动
+
+在 `activity-assistant` 目录执行：
+
+```powershell
+Copy-Item .env.example .env
+# 按需在 .env 中填写 DEEPSEEK_API_KEY；不要提交该文件
+docker compose up -d --build
+docker compose ps
+curl http://127.0.0.1:3000/api/health
+```
+
+健康检查应返回 `{"status":"ok","database":"ok"}`。访问 `http://127.0.0.1:3000/`，点击“一键载入完整演示”。
+
+应用使用命名卷 `activity-assistant-data`，数据库位于卷内 `/data/activity.db`。停止、重新构建或重启容器不会删除该卷。只有显式执行 `docker compose down -v` 才会删除数据。
+
+## 本地启动
+
+```powershell
+Copy-Item .env.example .env.local
+npm ci
+npm run dev
+```
+
+本地数据库默认写入被 Git 忽略的 `data/activity.db`。
+
+## 停止与重启
+
+```powershell
+docker compose stop app
+docker compose start app
+docker compose logs --tail=100 app
+```
+
+停止前请确认没有正在写入的请求。备份也应在应用停止后进行。
+
+## 备份
+
+### Docker 命名卷
+
+```powershell
+New-Item -ItemType Directory -Force backups | Out-Null
+docker compose stop app
+docker run --rm -v activity-assistant-data:/data -v "${PWD}/backups:/backups" alpine tar czf /backups/activity-data.tgz /data
+docker compose start app
+```
+
+`activity-data.tgz` 包含完整 SQLite 数据目录。备份文件可能含活动令牌和偏好数据，应按私人数据处理，不要提交到仓库。
+
+### 本地数据库
+
+```powershell
+npm run db:backup -- backups/activity.db
+```
+
+脚本执行 `PRAGMA integrity_check`，通过 `VACUUM INTO` 生成一致性快照，并拒绝覆盖已有文件。
+
+## 恢复
+
+### 命名卷
+
+```powershell
+docker compose stop app
+# 以下命令会覆盖容器内数据，执行前确认备份可用
+docker run --rm -v activity-assistant-data:/data -v "${PWD}/backups:/backups" alpine sh -c "rm -rf /data/* && tar xzf /backups/activity-data.tgz -C /"
+docker compose start app
+```
+
+### 不覆盖当前数据库的本地恢复
+
+```powershell
+npm run db:restore -- backups/activity.db data/restored.db
+```
+
+脚本校验备份完整性并另存为 `data/restored.db`，不会覆盖当前数据库。停止应用后，将 `DATABASE_PATH` 指向该文件再启动。
+
+## 保留任务
+
+- 组织者可在编排台主动删除活动。
+- 应用启动时立即清理一次，运行期间每 24 小时自动清理活动日期已过 30 天的数据；活动访问也会触发补充清理。
+- `RETENTION_AUTO_PURGE=1` 为默认值，设为 `0` 可关闭应用内定时清理。Compose 当前以单应用实例运行，不依赖独立定时服务。
+- 如需立即手动清理，在 `.env` 配置随机 `RETENTION_ADMIN_TOKEN`，再调用 `POST /api/maintenance/retention`。未配置时接口返回 503，令牌错误返回 401。
+
+```powershell
+# RETENTION_ADMIN_TOKEN 从 .env 读取，不要写进命令历史或提交到仓库
+curl -X POST -H "Authorization: Bearer $env:RETENTION_ADMIN_TOKEN" http://127.0.0.1:3000/api/maintenance/retention
+```
+
+追加 `?history=1` 可读取最近 100 条脱敏删除审计。自动清理与手动清理共用同一幂等删除实现。
+
+## 安全边界
+
+- `.dockerignore` 排除 `.env*`、`data/`、`node_modules/`、`.next/` 和测试产物。
+- Compose 通过环境变量传入 API Key，不把密钥写入镜像。
+- 活动链接即访问凭证，分享链接时需谨慎。
+- 生产公网部署还应配置 HTTPS、访问限流和备份加密；这些不属于课程原型范围。
+
+## 本机验证状态
+
+截至 2026-11-28，本机未安装 Docker，未执行镜像构建、Compose 启动和容器重启测试。以上命令是交付的部署方案，不能视为已通过的容器验收证据。

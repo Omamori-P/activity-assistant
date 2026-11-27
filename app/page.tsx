@@ -1,5 +1,6 @@
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { BriefForm } from "@/components/BriefForm";
+import { DemoButton } from "@/components/DemoButton";
 
 export default function HomePage() {
   return (
@@ -25,6 +26,7 @@ export default function HomePage() {
               </div>
             </div>
             <BriefForm />
+            <DemoButton />
           </section>
         </div>
         <aside className="a-aside">

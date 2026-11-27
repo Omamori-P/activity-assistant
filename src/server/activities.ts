@@ -3,6 +3,7 @@ import { getDb, inTransaction } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { briefSchema, type Brief } from "@/server/schemas";
 import { invalidateActivityReviews } from "@/server/review-invalidation";
+import { purgeExpiredActivities } from "@/server/retention";
 import { generateToken } from "@/server/tokens";
 
 export type ActivityStatus =
@@ -22,6 +23,7 @@ export interface ActivityRecord {
   selectedPlanVersionId: string | null;
   finalPackId: string | null;
   preferencesOpen: boolean;
+  isDemo: boolean;
   eventDate: string;
   createdAt: string;
   updatedAt: string;
@@ -37,6 +39,7 @@ interface ActivityRow {
   selected_plan_version_id: string | null;
   final_pack_id: string | null;
   preferences_open: number;
+  is_demo: number;
   event_date: string;
   created_at: string;
   updated_at: string;
@@ -53,6 +56,7 @@ function mapActivity(row: ActivityRow): ActivityRecord {
     selectedPlanVersionId: row.selected_plan_version_id,
     finalPackId: row.final_pack_id,
     preferencesOpen: row.preferences_open === 1,
+    isDemo: row.is_demo === 1,
     eventDate: row.event_date,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -60,7 +64,8 @@ function mapActivity(row: ActivityRow): ActivityRecord {
   };
 }
 
-function selectActivity(where: string, value: string): ActivityRecord | null {
+function selectActivity(where: string, value: string, runRetention = true): ActivityRecord | null {
+  if (runRetention) purgeExpiredActivities();
   const row = getDb()
     .prepare(
       `SELECT a.*, b.brief_json
@@ -93,7 +98,13 @@ export function createActivity(input: unknown): ActivityRecord {
     ).run(randomUUID(), id, JSON.stringify(brief), now);
   });
 
-  return selectActivity("a.id = ?", id)!;
+  return selectActivity("a.id = ?", id, false)!;
+}
+
+export function markActivityAsDemo(activityId: string): ActivityRecord {
+  getDb().prepare("UPDATE activities SET is_demo = 1, updated_at = ? WHERE id = ?")
+    .run(new Date().toISOString(), activityId);
+  return getActivityById(activityId)!;
 }
 
 export function getActivityByOrganizerToken(token: string): ActivityRecord | null {
@@ -175,6 +186,6 @@ export function publicActivity(activity: ActivityRecord) {
     venueType: activity.brief.venueType,
     preferencesOpen: activity.preferencesOpen,
     status: activity.status,
-    synthetic: true,
+    synthetic: activity.isDemo,
   };
 }

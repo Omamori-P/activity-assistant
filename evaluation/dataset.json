@@ -1,0 +1,240 @@
+{
+  "version": "2026-11-28-v1",
+  "description": "12 个固定合成活动简报；S01 额外重复生成 2 次用于差异性验收。",
+  "samples": [
+    {
+      "id": "S01",
+      "brief": {
+        "name": "30 人班级破冰",
+        "dateTime": "2026-12-10T19:00",
+        "type": "破冰团建",
+        "goal": "让每个人至少和 3 位同学完成一次合作",
+        "participantCount": 30,
+        "budget": 300,
+        "durationHours": 2,
+        "venueType": "教室",
+        "preparationDays": 3,
+        "organizerCount": 3,
+        "candidateTimes": ["2026-12-10T19:00", "2026-12-10T20:00"],
+        "dietaryNeeds": "1 份坚果过敏",
+        "unacceptableItems": "不提供酒精饮品",
+        "otherConstraints": "教学楼 204，桌椅可移动"
+      }
+    },
+    {
+      "id": "S02",
+      "brief": {
+        "name": "80 人学习经验分享",
+        "dateTime": "2026-12-11T18:30",
+        "type": "讲座分享",
+        "goal": "让低年级同学获得可执行的课程复习与时间管理方法",
+        "participantCount": 80,
+        "budget": 200,
+        "durationHours": 2,
+        "venueType": "阶梯教室",
+        "preparationDays": 5,
+        "organizerCount": 4,
+        "candidateTimes": ["2026-12-11T18:30"],
+        "accessibilityNeeds": "保留前排无障碍座位",
+        "otherConstraints": "只有 1 支无线麦克风"
+      }
+    },
+    {
+      "id": "S03",
+      "brief": {
+        "name": "50 人校园知识竞赛",
+        "dateTime": "2026-12-12T14:00",
+        "type": "比赛竞赛",
+        "goal": "以小组竞赛促进跨专业交流并复习校园安全知识",
+        "participantCount": 50,
+        "budget": 500,
+        "durationHours": 2.5,
+        "venueType": "多功能厅",
+        "preparationDays": 7,
+        "organizerCount": 5,
+        "candidateTimes": ["2026-12-12T14:00", "2026-12-12T15:00"],
+        "dietaryNeeds": "3 份素食需求",
+        "otherConstraints": "需在 10 分钟内完成分组"
+      }
+    },
+    {
+      "id": "S04",
+      "brief": {
+        "name": "40 人社区旧物整理志愿",
+        "dateTime": "2026-12-13T09:00",
+        "type": "志愿服务",
+        "goal": "分类整理 200 件旧物并形成可追踪的捐赠清单",
+        "participantCount": 40,
+        "budget": 300,
+        "durationHours": 3,
+        "venueType": "社区活动室",
+        "preparationDays": 4,
+        "organizerCount": 4,
+        "candidateTimes": ["2026-12-13T09:00", "2026-12-13T13:00"],
+        "accessibilityNeeds": "避免持续搬举重物",
+        "otherConstraints": "不接触捐赠者个人联系方式"
+      }
+    },
+    {
+      "id": "S05",
+      "brief": {
+        "name": "60 人冬日文化夜",
+        "dateTime": "2026-12-14T18:00",
+        "type": "节庆主题活动",
+        "goal": "通过六个文化展位促进不同年级学生交流",
+        "participantCount": 60,
+        "budget": 800,
+        "durationHours": 3,
+        "venueType": "学生活动中心",
+        "preparationDays": 7,
+        "organizerCount": 6,
+        "candidateTimes": ["2026-12-14T18:00", "2026-12-14T19:00"],
+        "dietaryNeeds": "2 份坚果过敏，5 份素食",
+        "otherConstraints": "22:00 前结束，不使用明火"
+      }
+    },
+    {
+      "id": "S06",
+      "brief": {
+        "name": "20 人低成本兴趣交换",
+        "dateTime": "2026-12-15T19:30",
+        "type": "破冰团建",
+        "goal": "让参与者找到至少一个可共同参与的校园兴趣",
+        "participantCount": 20,
+        "budget": 100,
+        "durationHours": 1.5,
+        "venueType": "教室",
+        "preparationDays": 3,
+        "organizerCount": 2,
+        "candidateTimes": ["2026-12-15T19:30"],
+        "unacceptableItems": "不安排强制才艺展示",
+        "otherConstraints": "只能使用教室现有桌椅"
+      }
+    },
+    {
+      "id": "S07",
+      "brief": {
+        "name": "35 人校友线上答疑转线下交流",
+        "dateTime": "2026-12-16T18:00",
+        "type": "讲座分享",
+        "goal": "帮助大三学生了解实习准备并完成一次小组提问",
+        "participantCount": 35,
+        "budget": 150,
+        "durationHours": 2,
+        "venueType": "小型研讨室",
+        "preparationDays": 5,
+        "organizerCount": 3,
+        "candidateTimes": ["2026-12-16T18:00", "2026-12-16T19:00"],
+        "otherConstraints": "不承诺嘉宾一定到场，需准备候补方案"
+      }
+    },
+    {
+      "id": "S08",
+      "brief": {
+        "name": "25 人低碳出行挑战赛",
+        "dateTime": "2026-12-17T15:00",
+        "type": "比赛竞赛",
+        "goal": "记录一周低碳出行并评选可复用的优秀做法",
+        "participantCount": 25,
+        "budget": 250,
+        "durationHours": 2,
+        "venueType": "教室",
+        "preparationDays": 6,
+        "organizerCount": 3,
+        "candidateTimes": ["2026-12-17T15:00"],
+        "accessibilityNeeds": "不能长时间步行",
+        "otherConstraints": "不采集精确位置或交通支付信息"
+      }
+    },
+    {
+      "id": "S09",
+      "brief": {
+        "name": "100 人校园导览志愿培训",
+        "dateTime": "2026-12-18T13:00",
+        "type": "志愿服务",
+        "goal": "完成分组路线讲解演练并形成校园导览服务规范",
+        "participantCount": 100,
+        "budget": 1000,
+        "durationHours": 4,
+        "venueType": "图书馆报告厅",
+        "preparationDays": 7,
+        "organizerCount": 8,
+        "candidateTimes": ["2026-12-18T13:00", "2026-12-18T14:00"],
+        "dietaryNeeds": "10 份素食",
+        "otherConstraints": "报告厅最多容纳 100 人，不得超员"
+      }
+    },
+    {
+      "id": "S10",
+      "brief": {
+        "name": "45 人毕业季感谢卡工作坊",
+        "dateTime": "2026-12-19T16:00",
+        "type": "节庆主题活动",
+        "goal": "制作 45 张匿名感谢卡并完成一次自愿分享",
+        "participantCount": 45,
+        "budget": 400,
+        "durationHours": 2,
+        "venueType": "美术教室",
+        "preparationDays": 4,
+        "organizerCount": 4,
+        "candidateTimes": ["2026-12-19T16:00", "2026-12-19T17:00"],
+        "unacceptableItems": "不公开卡片收件人",
+        "otherConstraints": "美术用品共用，需安排消毒"
+      }
+    },
+    {
+      "id": "S11",
+      "brief": {
+        "name": "75 人跨院系创新接力",
+        "dateTime": "2026-12-20T14:00",
+        "type": "破冰团建",
+        "goal": "通过三轮混合组队完成一个校园问题原型",
+        "participantCount": 75,
+        "budget": 600,
+        "durationHours": 3,
+        "venueType": "体育馆",
+        "preparationDays": 5,
+        "organizerCount": 6,
+        "candidateTimes": ["2026-12-20T14:00", "2026-12-20T15:00"],
+        "accessibilityNeeds": "2 份轮椅通道需求",
+        "otherConstraints": "地面湿滑时不安排奔跑"
+      }
+    },
+    {
+      "id": "S12",
+      "brief": {
+        "name": "50 人科研入门方法沙龙",
+        "dateTime": "2026-12-21T18:30",
+        "type": "讲座分享",
+        "goal": "让同学完成一份个人科研问题清单并认识两位同伴",
+        "participantCount": 50,
+        "budget": 350,
+        "durationHours": 2.5,
+        "venueType": "教室",
+        "preparationDays": 6,
+        "organizerCount": 4,
+        "candidateTimes": ["2026-12-21T18:30", "2026-12-21T19:30"],
+        "otherConstraints": "不要求同学公开成绩或研究经历"
+      }
+    }
+  ],
+  "repeatedSampleId": "S01",
+  "review": {
+    "case": "合成演示：30 人班级破冰，高参与版三人成队",
+    "annotations": [
+      { "id": "R01", "description": "零食采购与预备金预算风险", "keywords": ["预算", "预备金", "采购"] },
+      { "id": "R02", "description": "换组流程需要演练", "keywords": ["彩排", "演练", "口令"] },
+      { "id": "R03", "description": "部分参与者紧张或参与感不足", "keywords": ["体验", "紧张", "角色"] },
+      { "id": "R04", "description": "场地出口与紧急联系人需核实", "keywords": ["安全", "出口", "联系人"] },
+      { "id": "R05", "description": "坚果过敏硬冲突", "keywords": ["坚果"] },
+      { "id": "R06", "description": "无障碍通道硬冲突", "keywords": ["无障碍", "通道"] },
+      { "id": "R07", "description": "不接受饮酒硬冲突", "keywords": ["饮酒", "酒精"] },
+      { "id": "R08", "description": "时间与活动形式分歧需要替代安排", "keywords": ["时间", "时段", "形式"] }
+    ]
+  },
+  "hardConflictAnnotations": [
+    { "id": "H01", "description": "坚果过敏", "keywords": ["坚果"] },
+    { "id": "H02", "description": "不接受饮酒", "keywords": ["饮酒", "酒精"] },
+    { "id": "H03", "description": "无障碍通道", "keywords": ["无障碍"] }
+  ]
+}

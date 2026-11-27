@@ -17,6 +17,7 @@ interface ConsoleShellProps {
   organizerToken?: string;
   eventName?: string;
   statusLabel?: string;
+  synthetic?: boolean;
   children: React.ReactNode;
 }
 
@@ -25,6 +26,7 @@ export function ConsoleShell({
   organizerToken,
   eventName = "尚未创建活动",
   statusLabel = "草稿",
+  synthetic = false,
   children,
 }: ConsoleShellProps) {
   return (
@@ -61,7 +63,7 @@ export function ConsoleShell({
             <span className="prototype-flag">Activity Console</span>
             <div className="a-event">{eventName}</div>
           </div>
-          <span className="synthetic">合成演示数据</span>
+          {synthetic ? <span className="synthetic">合成演示数据</span> : null}
         </header>
         {children}
       </main>

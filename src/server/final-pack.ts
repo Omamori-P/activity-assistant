@@ -18,6 +18,7 @@ export interface FinalPack {
   revision: number;
   createdAt: string;
   briefVersion: number;
+  synthetic: boolean;
   planVersion: {
     id: string;
     version: number;
@@ -160,6 +161,7 @@ export function finalizeActivity(activity: ActivityRecord): { pack: FinalPack; a
     revision: 1,
     createdAt: new Date().toISOString(),
     briefVersion: activity.currentBriefVersion,
+    synthetic: activity.isDemo,
     planVersion: {
       id: version.id,
       version: version.version,
@@ -248,6 +250,7 @@ export function renderFinalPackMarkdown(pack: FinalPack): string {
     "",
     `> 执行包修订 ${pack.revision}；锁定方案 v${pack.planVersion.version}；评审时间 ${pack.review.createdAt}；生成时间 ${pack.createdAt}`,
     "",
+    ...(pack.synthetic ? ["> 合成演示数据", ""] : []),
     `## 1. ${finalPackSectionTitles.overview}`,
     "",
     `- 活动时间：${sections.overview.dateTime.replace("T", " ")}`,
