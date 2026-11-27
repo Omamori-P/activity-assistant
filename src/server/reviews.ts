@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { AiGenerationError, buildRedTeamPrompt, type RedTeamAiClient } from "@/server/ai";
 import type { ActivityRecord } from "@/server/activities";
+import { assertActivityEditable } from "@/server/activities";
 import { coordinatePlan } from "@/server/coordination";
 import { getDb, inTransaction } from "@/server/db";
 import { HttpError } from "@/server/http";
@@ -30,6 +31,12 @@ export interface PlanReview extends Review {
 export interface ReviewReadiness {
   canFinalize: boolean;
   blockers: string[];
+  blockingIssues: Array<{
+    issueId: string;
+    severity: ReviewIssueInput["severity"];
+    description: string;
+    status: ReviewIssueInput["status"];
+  }>;
 }
 
 interface ReviewRow {
@@ -98,15 +105,22 @@ export function getLatestReview(activity: ActivityRecord): PlanReview | null {
 
 export function getReviewReadiness(activity: ActivityRecord): ReviewReadiness {
   const blockers: string[] = [];
+  const blockingIssues: ReviewReadiness["blockingIssues"] = [];
   const version = getCurrentPlanVersion(activity);
   if (!version) blockers.push("请先选择活动方案");
   const review = getCurrentReview(activity);
   if (version && !review) blockers.push("当前方案版本尚无有效红队评审");
-  if (activity.preferencesOpen) blockers.push("请先关闭偏好收集");
   const coordination = version ? coordinatePlan(version.plan, getPreferenceSummary(activity.id)) : null;
   if (coordination?.blocking) blockers.push("仍有未解决的饮食、安全或无障碍硬冲突");
-  if (review?.issues.some((issue) => issue.status === "open")) blockers.push("仍有未处理的红队问题");
-  return { canFinalize: blockers.length === 0, blockers };
+  for (const issue of review?.issues ?? []) {
+    const unresolvedBlocker = issue.severity !== "P2" && (issue.status === "open" || issue.status === "accepted_risk");
+    const unresolvedP2 = issue.severity === "P2" && issue.status === "open";
+    const missingAcceptanceNote = issue.severity === "P2" && issue.status === "accepted_risk" && !issue.resolutionNote;
+    if (!unresolvedBlocker && !unresolvedP2 && !missingAcceptanceNote) continue;
+    blockingIssues.push({ issueId: issue.id, severity: issue.severity, description: issue.description, status: issue.status });
+    blockers.push(`${issue.severity} 问题未完成处理：${issue.description}（${issue.id.slice(0, 8)}）`);
+  }
+  return { canFinalize: blockers.length === 0, blockers, blockingIssues };
 }
 
 function validateReview(input: unknown): Review {
@@ -163,6 +177,7 @@ export async function generateReviewForActivity(
   activity: ActivityRecord,
   client: RedTeamAiClient,
 ): Promise<PlanReview> {
+  assertActivityEditable(activity);
   const version = getCurrentPlanVersion(activity);
   if (!version) throw new HttpError("请先选择一个候选方案", 409);
   const coordination = coordinatePlan(version.plan, getPreferenceSummary(activity.id));
@@ -244,6 +259,7 @@ export function updateReviewIssue(
   issueId: string,
   input: unknown,
 ): PlanReview {
+  assertActivityEditable(activity);
   const review = getCurrentReview(activity);
   if (!review) throw new HttpError("当前方案版本没有有效评审", 409);
   const issue = review.issues.find((candidate) => candidate.id === issueId);

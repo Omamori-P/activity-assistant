@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BriefForm } from "@/components/BriefForm";
+import { FinalPackPanel } from "@/components/FinalPackPanel";
 import { PlanVersionPanel } from "@/components/PlanVersionPanel";
 import { PreferenceSignal } from "@/components/PreferenceSignal";
 import { ReviewPanel } from "@/components/ReviewPanel";
@@ -27,6 +28,7 @@ export function OrganizerConsole({ activity, initialPlans, initialPreferenceSumm
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
   const [planRevision, setPlanRevision] = useState(0);
+  const [packRevision, setPackRevision] = useState(0);
   const opportunityCost = calculateOpportunityCost(plans);
 
   async function generatePlans() {
@@ -134,8 +136,8 @@ export function OrganizerConsole({ activity, initialPlans, initialPreferenceSumm
             </div>
           )}
         </section>
-        <PlanVersionPanel organizerToken={activity.organizerToken} plans={plans} onPlanChanged={() => { setPlanRevision((value) => value + 1); router.refresh(); }} />
-        <ReviewPanel organizerToken={activity.organizerToken} planRevision={planRevision} />
+        <PlanVersionPanel organizerToken={activity.organizerToken} plans={plans} revision={planRevision} onPlanChanged={() => { setPlanRevision((value) => value + 1); setPackRevision((value) => value + 1); router.refresh(); }} />
+        <ReviewPanel organizerToken={activity.organizerToken} planRevision={planRevision} onReviewChanged={() => setPackRevision((value) => value + 1)} />
       </div>
       <aside className="a-aside">
         <section className="a-signal" id="preferences">
@@ -144,11 +146,7 @@ export function OrganizerConsole({ activity, initialPlans, initialPreferenceSumm
           <p>匿名回答只用于本次活动的偏好判断。</p>
           <PreferenceSignal activity={activity} initialSummary={initialPreferenceSummary} />
         </section>
-        <section className="a-pack" id="pack">
-          <p className="eyebrow">05 / Execution pack</p>
-          <h2>执行包</h2>
-          <p>完成评审并定稿后生成。</p>
-        </section>
+        <FinalPackPanel organizerToken={activity.organizerToken} revision={packRevision} onRevisionCreated={() => setPlanRevision((value) => value + 1)} />
       </aside>
     </div>
   );

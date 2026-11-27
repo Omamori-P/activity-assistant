@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { AiGenerationError, buildPlanPrompt, type PlanAiClient } from "@/server/ai";
-import type { ActivityRecord } from "@/server/activities";
+import { assertActivityEditable, type ActivityRecord } from "@/server/activities";
 import { getDb, inTransaction } from "@/server/db";
 import { HttpError } from "@/server/http";
 import {
@@ -100,6 +100,7 @@ export async function generatePlansForActivity(
   activity: ActivityRecord,
   client: PlanAiClient,
 ): Promise<Plan[]> {
+  assertActivityEditable(activity);
   const startedAt = Date.now();
   let rawResponse: string | undefined;
   let requestId: string | undefined;

@@ -13,6 +13,7 @@ function migrate(db: DatabaseSync): void {
       status TEXT NOT NULL,
       current_brief_version INTEGER NOT NULL DEFAULT 1,
       selected_plan_version_id TEXT,
+      final_pack_id TEXT,
       preferences_open INTEGER NOT NULL DEFAULT 0,
       event_date TEXT NOT NULL,
       created_at TEXT NOT NULL,
@@ -100,6 +101,23 @@ function migrate(db: DatabaseSync): void {
       FOREIGN KEY(review_id) REFERENCES red_team_reviews(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS final_packs (
+      id TEXT PRIMARY KEY,
+      activity_id TEXT NOT NULL,
+      revision INTEGER NOT NULL,
+      plan_version_id TEXT NOT NULL,
+      review_id TEXT NOT NULL,
+      pack_json TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE(activity_id, revision),
+      FOREIGN KEY(activity_id) REFERENCES activities(id) ON DELETE CASCADE,
+      FOREIGN KEY(plan_version_id) REFERENCES plan_versions(id),
+      FOREIGN KEY(review_id) REFERENCES red_team_reviews(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_final_packs_activity
+      ON final_packs(activity_id, revision DESC);
+
     CREATE TABLE IF NOT EXISTS ai_generations (
       id TEXT PRIMARY KEY,
       activity_id TEXT NOT NULL,
@@ -136,6 +154,9 @@ function migrate(db: DatabaseSync): void {
   const activityColumns = db.prepare("PRAGMA table_info(activities)").all() as Array<{ name: string }>;
   if (!activityColumns.some((column) => column.name === "selected_plan_version_id")) {
     db.exec("ALTER TABLE activities ADD COLUMN selected_plan_version_id TEXT");
+  }
+  if (!activityColumns.some((column) => column.name === "final_pack_id")) {
+    db.exec("ALTER TABLE activities ADD COLUMN final_pack_id TEXT");
   }
   const generationColumns = db.prepare("PRAGMA table_info(ai_generations)").all() as Array<{ name: string }>;
   if (!generationColumns.some((column) => column.name === "plan_version_id")) {

@@ -5,7 +5,13 @@ import { briefSchema, type Brief } from "@/server/schemas";
 import { invalidateActivityReviews } from "@/server/review-invalidation";
 import { generateToken } from "@/server/tokens";
 
-export type ActivityStatus = "draft" | "plans_generated" | "preferences_open" | "preferences_closed" | "plan_selected";
+export type ActivityStatus =
+  | "draft"
+  | "plans_generated"
+  | "preferences_open"
+  | "preferences_closed"
+  | "plan_selected"
+  | "finalized";
 
 export interface ActivityRecord {
   id: string;
@@ -14,6 +20,7 @@ export interface ActivityRecord {
   status: ActivityStatus;
   currentBriefVersion: number;
   selectedPlanVersionId: string | null;
+  finalPackId: string | null;
   preferencesOpen: boolean;
   eventDate: string;
   createdAt: string;
@@ -28,6 +35,7 @@ interface ActivityRow {
   status: ActivityStatus;
   current_brief_version: number;
   selected_plan_version_id: string | null;
+  final_pack_id: string | null;
   preferences_open: number;
   event_date: string;
   created_at: string;
@@ -43,6 +51,7 @@ function mapActivity(row: ActivityRow): ActivityRecord {
     status: row.status,
     currentBriefVersion: row.current_brief_version,
     selectedPlanVersionId: row.selected_plan_version_id,
+    finalPackId: row.final_pack_id,
     preferencesOpen: row.preferences_open === 1,
     eventDate: row.event_date,
     createdAt: row.created_at,
@@ -97,6 +106,12 @@ export function requireOrganizerActivity(token: string): ActivityRecord {
   return activity;
 }
 
+export function assertActivityEditable(activity: ActivityRecord): void {
+  if (activity.status === "finalized") {
+    throw new HttpError("执行包已锁定，请先复制为新版本并重新评审", 409);
+  }
+}
+
 export function getActivityByParticipantToken(token: string): ActivityRecord | null {
   return selectActivity("a.participant_token = ?", token);
 }
@@ -108,6 +123,7 @@ export function getActivityById(id: string): ActivityRecord | null {
 export function updateBrief(token: string, input: unknown): ActivityRecord {
   const activity = getActivityByOrganizerToken(token);
   if (!activity) throw new HttpError("活动不存在或组织者令牌无效", 404);
+  assertActivityEditable(activity);
   const brief = briefSchema.parse(input);
   const db = getDb();
   const now = new Date().toISOString();
@@ -132,6 +148,7 @@ export function updateBrief(token: string, input: unknown): ActivityRecord {
 export function setPreferencesOpen(token: string, open: boolean): ActivityRecord {
   const activity = getActivityByOrganizerToken(token);
   if (!activity) throw new HttpError("活动不存在或组织者令牌无效", 404);
+  assertActivityEditable(activity);
   if (open && activity.status === "draft") {
     throw new HttpError("请先生成三个方案，再开启偏好收集", 409);
   }

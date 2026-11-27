@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { ActivityRecord } from "@/server/activities";
+import { assertActivityEditable, type ActivityRecord } from "@/server/activities";
 import { getDb, inTransaction } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { getLatestPlans, normalizePlanBudget } from "@/server/plans";
@@ -48,6 +48,7 @@ export function getPlanVersionHistory(activity: ActivityRecord): PlanVersion[] {
 }
 
 export function selectPlanVersion(activity: ActivityRecord, input: unknown): PlanVersion {
+  assertActivityEditable(activity);
   const parsed = planSchema.pick({ kind: true }).parse(input);
   const plans = getLatestPlans(activity.id, activity.currentBriefVersion);
   const plan = plans.find((candidate) => candidate.kind === parsed.kind);
@@ -74,6 +75,7 @@ export function selectPlanVersion(activity: ActivityRecord, input: unknown): Pla
 }
 
 export function savePlanVersion(activity: ActivityRecord, input: unknown): PlanVersion {
+  assertActivityEditable(activity);
   const current = getCurrentPlanVersion(activity);
   if (!current) throw new HttpError("请先选择一个候选方案", 409);
   const draft = planSchema.parse(input);

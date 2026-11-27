@@ -13,6 +13,7 @@ const statusLabels = {
   preferences_open: "偏好收集中",
   preferences_closed: "偏好收集已关闭",
   plan_selected: "方案已选",
+  finalized: "已定稿",
 } as const;
 
 export default async function OrganizerPage({ params }: { params: Promise<{ organizerToken: string }> }) {

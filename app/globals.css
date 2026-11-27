@@ -179,6 +179,20 @@ a { color: inherit; }
 .a-pack-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 11px; font-weight: 800; }
 .a-pack-list li::before { margin-right: 6px; content: "✓"; }
 .a-pack-button { width: 100%; margin-top: 18px; padding: 12px; border: 0; border-radius: 12px; color: white; background: #172033; font-weight: 900; cursor: pointer; }
+.a-pack-list a { text-underline-offset: 3px; }
+.pack-document { display: grid; gap: 18px; max-width: 1080px; margin: 0 auto; }
+.pack-document-head, .pack-section { padding: 26px; border: 1px solid #e0e5ef; border-radius: 20px; background: white; }
+.pack-document-head { background: #172033; color: white; }
+.pack-synthetic { display: none; }
+.pack-document-head h1 { margin: 0; font-size: clamp(30px, 5vw, 54px); letter-spacing: -0.05em; }
+.pack-document-head p { color: #b9c3d8; }
+.pack-document-head .link-box { margin-top: 20px; border-color: #34415d; background: #202d47; color: #dbe2ff; }
+.pack-section h2 { margin: 0 0 16px; font-size: 24px; letter-spacing: -0.03em; }
+.pack-section h3 { margin: 18px 0 8px; }
+.table-wrap { overflow-x: auto; }
+.pack-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pack-table th, .pack-table td { padding: 11px 10px; border-bottom: 1px solid #e7eaf1; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.pack-table th { color: #78849a; font-size: 11px; letter-spacing: 0.06em; }
 
 .a-plan-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .a-plan-table th { padding: 0 10px 12px; color: #78849a; font-size: 10px; letter-spacing: 0.12em; text-align: left; }
@@ -264,6 +278,20 @@ a { color: inherit; }
   .form-grid { grid-template-columns: 1fr; }
   .form-field.full { grid-column: auto; }
   .detail-list div { grid-template-columns: 1fr; gap: 3px; }
+  .pack-document-head, .pack-section { padding: 19px; border-radius: 16px; }
+}
+
+@media print {
+  .no-print, .a-sidebar, .a-topbar { display: none !important; }
+  body { background: white; }
+  .a-shell { display: block; }
+  .a-main { padding: 0; }
+  .pack-document { display: block; max-width: none; }
+  .pack-document-head, .pack-section { margin-bottom: 14px; border: 0; border-radius: 0; padding: 0; background: white; color: #172033; break-inside: avoid; }
+  .pack-document-head p, .pack-document-head .link-box { color: #172033; background: white; border-color: #d9deea; }
+  .pack-synthetic { display: inline-block; margin-bottom: 8px; }
+  .pack-section h2 { font-size: 20px; }
+  .table-wrap { overflow: visible; }
 }
 
 @media (prefers-reduced-motion: reduce) {

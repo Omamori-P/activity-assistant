@@ -6,6 +6,7 @@ import type { PlanReview, ReviewIssue, ReviewReadiness } from "@/server/reviews"
 interface ReviewPanelProps {
   organizerToken: string;
   planRevision: number;
+  onReviewChanged: () => void;
 }
 
 interface ReviewState {
@@ -61,7 +62,7 @@ function IssueCard({ issue, organizerToken, onUpdated }: { issue: ReviewIssue; o
   );
 }
 
-export function ReviewPanel({ organizerToken, planRevision }: ReviewPanelProps) {
+export function ReviewPanel({ organizerToken, planRevision, onReviewChanged }: ReviewPanelProps) {
   const [state, setState] = useState<ReviewState | null>(null);
   const [severity, setSeverity] = useState("all");
   const [status, setStatus] = useState("all");
@@ -95,6 +96,7 @@ export function ReviewPanel({ organizerToken, planRevision }: ReviewPanelProps) 
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || "红队评审失败");
       setState(body);
+      onReviewChanged();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "红队评审失败");
     } finally {
@@ -124,7 +126,7 @@ export function ReviewPanel({ organizerToken, planRevision }: ReviewPanelProps) 
             <div className="form-field"><label htmlFor="severity-filter">严重等级</label><select id="severity-filter" value={severity} onChange={(event) => setSeverity(event.target.value)}><option value="all">全部</option><option>P0</option><option>P1</option><option>P2</option></select></div>
             <div className="form-field"><label htmlFor="status-filter">处理状态</label><select id="status-filter" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">全部</option><option value="open">待处理</option><option value="resolved">已解决</option><option value="accepted_risk">已接受风险</option></select></div>
           </div>
-          {issues.map((issue) => <IssueCard key={issue.id} issue={issue} organizerToken={organizerToken} onUpdated={() => { void load(); }} />)}
+          {issues.map((issue) => <IssueCard key={issue.id} issue={issue} organizerToken={organizerToken} onUpdated={() => { void load(); onReviewChanged(); }} />)}
         </div>
       )}
     </section>

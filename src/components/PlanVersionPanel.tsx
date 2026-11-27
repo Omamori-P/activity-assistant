@@ -8,6 +8,7 @@ import type { Plan } from "@/server/schemas";
 interface PlanVersionPanelProps {
   organizerToken: string;
   plans: Plan[];
+  revision: number;
   onPlanChanged: () => void;
 }
 
@@ -17,7 +18,7 @@ interface VersionState {
   coordination: PlanCoordination | null;
 }
 
-export function PlanVersionPanel({ organizerToken, plans, onPlanChanged }: PlanVersionPanelProps) {
+export function PlanVersionPanel({ organizerToken, plans, revision, onPlanChanged }: PlanVersionPanelProps) {
   const [state, setState] = useState<VersionState>({ current: null, history: [], coordination: null });
   const [draft, setDraft] = useState<Plan | null>(null);
   const [details, setDetails] = useState("");
@@ -26,6 +27,8 @@ export function PlanVersionPanel({ organizerToken, plans, onPlanChanged }: PlanV
 
   useEffect(() => {
     let active = true;
+    setDraft(null);
+    setDetails("");
     fetch(`/api/activities/${organizerToken}/plan-version`)
       .then(async (response) => {
         const body = await response.json();
@@ -34,7 +37,7 @@ export function PlanVersionPanel({ organizerToken, plans, onPlanChanged }: PlanV
       })
       .catch((reason: Error) => { if (active) setError(reason.message); });
     return () => { active = false; };
-  }, [organizerToken]);
+  }, [organizerToken, revision]);
 
   function startEdit(version: PlanVersion) {
     setDraft(structuredClone(version.plan));
