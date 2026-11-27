@@ -1,0 +1,158 @@
+import { randomUUID } from "node:crypto";
+import { getDb, inTransaction } from "@/server/db";
+import { HttpError } from "@/server/http";
+import { briefSchema, type Brief } from "@/server/schemas";
+import { generateToken } from "@/server/tokens";
+
+export type ActivityStatus = "draft" | "plans_generated" | "preferences_open" | "preferences_closed";
+
+export interface ActivityRecord {
+  id: string;
+  organizerToken: string;
+  participantToken: string;
+  status: ActivityStatus;
+  currentBriefVersion: number;
+  preferencesOpen: boolean;
+  eventDate: string;
+  createdAt: string;
+  updatedAt: string;
+  brief: Brief;
+}
+
+interface ActivityRow {
+  id: string;
+  organizer_token: string;
+  participant_token: string;
+  status: ActivityStatus;
+  current_brief_version: number;
+  preferences_open: number;
+  event_date: string;
+  created_at: string;
+  updated_at: string;
+  brief_json: string;
+}
+
+function mapActivity(row: ActivityRow): ActivityRecord {
+  return {
+    id: row.id,
+    organizerToken: row.organizer_token,
+    participantToken: row.participant_token,
+    status: row.status,
+    currentBriefVersion: row.current_brief_version,
+    preferencesOpen: row.preferences_open === 1,
+    eventDate: row.event_date,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    brief: briefSchema.parse(JSON.parse(row.brief_json)),
+  };
+}
+
+function selectActivity(where: string, value: string): ActivityRecord | null {
+  const row = getDb()
+    .prepare(
+      `SELECT a.*, b.brief_json
+       FROM activities a
+       JOIN brief_versions b
+         ON b.activity_id = a.id AND b.version = a.current_brief_version
+       WHERE ${where}`,
+    )
+    .get(value) as ActivityRow | undefined;
+  return row ? mapActivity(row) : null;
+}
+
+export function createActivity(input: unknown): ActivityRecord {
+  const brief = briefSchema.parse(input);
+  const db = getDb();
+  const id = randomUUID();
+  const organizerToken = generateToken();
+  const participantToken = generateToken();
+  const now = new Date().toISOString();
+
+  inTransaction(() => {
+    db.prepare(
+      `INSERT INTO activities
+       (id, organizer_token, participant_token, status, current_brief_version, preferences_open, event_date, created_at, updated_at)
+       VALUES (?, ?, ?, 'draft', 1, 0, ?, ?, ?)`,
+    ).run(id, organizerToken, participantToken, brief.dateTime, now, now);
+    db.prepare(
+      `INSERT INTO brief_versions (id, activity_id, version, brief_json, created_at)
+       VALUES (?, ?, 1, ?, ?)`,
+    ).run(randomUUID(), id, JSON.stringify(brief), now);
+  });
+
+  return selectActivity("a.id = ?", id)!;
+}
+
+export function getActivityByOrganizerToken(token: string): ActivityRecord | null {
+  return selectActivity("a.organizer_token = ?", token);
+}
+
+export function requireOrganizerActivity(token: string): ActivityRecord {
+  const activity = getActivityByOrganizerToken(token);
+  if (!activity) throw new HttpError("活动不存在或组织者令牌无效", 404);
+  return activity;
+}
+
+export function getActivityByParticipantToken(token: string): ActivityRecord | null {
+  return selectActivity("a.participant_token = ?", token);
+}
+
+export function getActivityById(id: string): ActivityRecord | null {
+  return selectActivity("a.id = ?", id);
+}
+
+export function updateBrief(token: string, input: unknown): ActivityRecord {
+  const activity = getActivityByOrganizerToken(token);
+  if (!activity) throw new HttpError("活动不存在或组织者令牌无效", 404);
+  const brief = briefSchema.parse(input);
+  const db = getDb();
+  const now = new Date().toISOString();
+  const nextVersion = activity.currentBriefVersion + 1;
+
+  inTransaction(() => {
+    db.prepare(
+      `INSERT INTO brief_versions (id, activity_id, version, brief_json, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
+    ).run(randomUUID(), activity.id, nextVersion, JSON.stringify(brief), now);
+    db.prepare(
+      `UPDATE activities
+       SET current_brief_version = ?, status = 'draft', preferences_open = 0, event_date = ?, updated_at = ?
+       WHERE id = ?`,
+    ).run(nextVersion, brief.dateTime, now, activity.id);
+  });
+
+  return getActivityByOrganizerToken(token)!;
+}
+
+export function setPreferencesOpen(token: string, open: boolean): ActivityRecord {
+  const activity = getActivityByOrganizerToken(token);
+  if (!activity) throw new HttpError("活动不存在或组织者令牌无效", 404);
+  if (open && activity.status === "draft") {
+    throw new HttpError("请先生成三个方案，再开启偏好收集", 409);
+  }
+
+  const now = new Date().toISOString();
+  getDb()
+    .prepare(
+      `UPDATE activities
+       SET preferences_open = ?, status = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .run(open ? 1 : 0, open ? "preferences_open" : activity.status === "preferences_open" ? "preferences_closed" : activity.status, now, activity.id);
+  return getActivityByOrganizerToken(token)!;
+}
+
+export function publicActivity(activity: ActivityRecord) {
+  return {
+    id: activity.id,
+    name: activity.brief.name,
+    dateTime: activity.brief.dateTime,
+    type: activity.brief.type,
+    goal: activity.brief.goal,
+    participantCount: activity.brief.participantCount,
+    venueType: activity.brief.venueType,
+    preferencesOpen: activity.preferencesOpen,
+    status: activity.status,
+    synthetic: true,
+  };
+}
