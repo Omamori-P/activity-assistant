@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { getDb, inTransaction } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { briefSchema, type Brief } from "@/server/schemas";
+import { invalidateActivityReviews } from "@/server/review-invalidation";
 import { generateToken } from "@/server/tokens";
 
-export type ActivityStatus = "draft" | "plans_generated" | "preferences_open" | "preferences_closed";
+export type ActivityStatus = "draft" | "plans_generated" | "preferences_open" | "preferences_closed" | "plan_selected";
 
 export interface ActivityRecord {
   id: string;
@@ -12,6 +13,7 @@ export interface ActivityRecord {
   participantToken: string;
   status: ActivityStatus;
   currentBriefVersion: number;
+  selectedPlanVersionId: string | null;
   preferencesOpen: boolean;
   eventDate: string;
   createdAt: string;
@@ -25,6 +27,7 @@ interface ActivityRow {
   participant_token: string;
   status: ActivityStatus;
   current_brief_version: number;
+  selected_plan_version_id: string | null;
   preferences_open: number;
   event_date: string;
   created_at: string;
@@ -39,6 +42,7 @@ function mapActivity(row: ActivityRow): ActivityRecord {
     participantToken: row.participant_token,
     status: row.status,
     currentBriefVersion: row.current_brief_version,
+    selectedPlanVersionId: row.selected_plan_version_id,
     preferencesOpen: row.preferences_open === 1,
     eventDate: row.event_date,
     createdAt: row.created_at,
@@ -116,9 +120,10 @@ export function updateBrief(token: string, input: unknown): ActivityRecord {
     ).run(randomUUID(), activity.id, nextVersion, JSON.stringify(brief), now);
     db.prepare(
       `UPDATE activities
-       SET current_brief_version = ?, status = 'draft', preferences_open = 0, event_date = ?, updated_at = ?
+       SET current_brief_version = ?, selected_plan_version_id = NULL, status = 'draft', preferences_open = 0, event_date = ?, updated_at = ?
        WHERE id = ?`,
     ).run(nextVersion, brief.dateTime, now, activity.id);
+    invalidateActivityReviews(activity.id);
   });
 
   return getActivityByOrganizerToken(token)!;

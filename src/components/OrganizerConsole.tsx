@@ -3,7 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BriefForm } from "@/components/BriefForm";
+import { PlanVersionPanel } from "@/components/PlanVersionPanel";
 import { PreferenceSignal } from "@/components/PreferenceSignal";
+import { ReviewPanel } from "@/components/ReviewPanel";
 import type { ActivityRecord } from "@/server/activities";
 import { calculateOpportunityCost } from "@/server/opportunity-cost";
 import type { PreferenceSummary } from "@/server/preferences";
@@ -24,6 +26,7 @@ export function OrganizerConsole({ activity, initialPlans, initialPreferenceSumm
   const [plans, setPlans] = useState(() => sortPlans(initialPlans));
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState("");
+  const [planRevision, setPlanRevision] = useState(0);
   const opportunityCost = calculateOpportunityCost(plans);
 
   async function generatePlans() {
@@ -131,6 +134,8 @@ export function OrganizerConsole({ activity, initialPlans, initialPreferenceSumm
             </div>
           )}
         </section>
+        <PlanVersionPanel organizerToken={activity.organizerToken} plans={plans} onPlanChanged={() => { setPlanRevision((value) => value + 1); router.refresh(); }} />
+        <ReviewPanel organizerToken={activity.organizerToken} planRevision={planRevision} />
       </div>
       <aside className="a-aside">
         <section className="a-signal" id="preferences">

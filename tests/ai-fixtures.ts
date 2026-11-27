@@ -68,6 +68,58 @@ export function validPlansPayload(brief: Brief) {
   return { plans };
 }
 
+export function validReviewPayload() {
+  return {
+    summary: "方案整体可执行，但需先处理安全与预算阻断项。",
+    issues: [
+      {
+        perspective: "场地与安全",
+        description: "现场缺少紧急联系人确认",
+        severity: "P0",
+        rationale: "简报未提供紧急联系人，场地安全信息需要人工核实。",
+        recommendation: "活动前确认场地紧急联系人并填入执行包。",
+        blocking: true,
+        needsVerification: true,
+        status: "open",
+        resolutionNote: "",
+      },
+      {
+        perspective: "预算",
+        description: "零食预算可能随采购数量上升",
+        severity: "P1",
+        rationale: "当前预算按 30 人估算，未包含价格波动。",
+        recommendation: "设置采购上限并保留预备金。",
+        blocking: true,
+        needsVerification: true,
+        status: "open",
+        resolutionNote: "",
+      },
+      {
+        perspective: "参与者体验",
+        description: "开场自我介绍可能让部分参与者紧张",
+        severity: "P2",
+        rationale: "方案未说明自愿分享规则。",
+        recommendation: "改为两人互访后再自愿分享。",
+        blocking: false,
+        needsVerification: false,
+        status: "open",
+        resolutionNote: "",
+      },
+      {
+        perspective: "执行难度",
+        description: "轮换组队口令需要提前演练",
+        severity: "P2",
+        rationale: "主持人需要熟悉轮换节奏。",
+        recommendation: "增加一次 10 分钟彩排。",
+        blocking: false,
+        needsVerification: false,
+        status: "open",
+        resolutionNote: "",
+      },
+    ],
+  };
+}
+
 export function openAiResponse(content: string, requestId = "req-test") {
   return new Response(JSON.stringify({ id: requestId, choices: [{ message: { content } }] }), {
     status: 200,

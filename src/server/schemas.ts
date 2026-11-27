@@ -102,3 +102,32 @@ export const preferenceAnswersSchema = z.object({
 });
 
 export type PreferenceAnswers = z.infer<typeof preferenceAnswersSchema>;
+
+export const reviewPerspectives = ["参与者体验", "预算", "执行难度", "场地与安全"] as const;
+export const reviewSeverities = ["P0", "P1", "P2"] as const;
+export const reviewStatuses = ["open", "resolved", "accepted_risk"] as const;
+
+export const reviewIssueSchema = z.object({
+  perspective: z.enum(reviewPerspectives),
+  description: z.string().trim().min(1).max(500),
+  severity: z.enum(reviewSeverities),
+  rationale: z.string().trim().min(1).max(1000),
+  recommendation: z.string().trim().min(1).max(1000),
+  blocking: z.boolean(),
+  needsVerification: z.boolean(),
+  status: z.enum(reviewStatuses),
+  resolutionNote: z.string().trim().max(1000),
+});
+
+export const reviewSchema = z.object({
+  summary: z.string().trim().min(1).max(2000),
+  issues: z.array(reviewIssueSchema).min(1).max(50),
+});
+
+export const reviewIssueUpdateSchema = z.object({
+  status: z.enum(reviewStatuses),
+  note: z.string().trim().max(1000).default(""),
+});
+
+export type ReviewIssueInput = z.infer<typeof reviewIssueSchema>;
+export type Review = z.infer<typeof reviewSchema>;

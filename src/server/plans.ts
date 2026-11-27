@@ -10,6 +10,7 @@ import {
   type Plan,
   type PlanDraft,
 } from "@/server/schemas";
+import { invalidateActivityReviews } from "@/server/review-invalidation";
 
 interface PlanRow {
   plan_json: string;
@@ -148,8 +149,9 @@ export async function generatePlansForActivity(
         );
       }
       getDb()
-        .prepare("UPDATE activities SET status = 'plans_generated', preferences_open = 0, updated_at = ? WHERE id = ?")
+        .prepare("UPDATE activities SET status = 'plans_generated', selected_plan_version_id = NULL, preferences_open = 0, updated_at = ? WHERE id = ?")
         .run(now, activity.id);
+      invalidateActivityReviews(activity.id);
     });
 
     return plans;

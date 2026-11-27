@@ -1,4 +1,4 @@
-import type { Brief } from "@/server/schemas";
+import type { Brief, Plan } from "@/server/schemas";
 
 export interface AiGenerationResult {
   raw: string;
@@ -8,6 +8,10 @@ export interface AiGenerationResult {
 
 export interface PlanAiClient {
   generatePlans(brief: Brief): Promise<AiGenerationResult>;
+}
+
+export interface RedTeamAiClient {
+  reviewPlan(input: { brief: Brief; plan: Plan; review: unknown }): Promise<AiGenerationResult>;
 }
 
 export class AiGenerationError extends Error {
@@ -78,11 +82,38 @@ function extractContent(payload: unknown): { content: string; requestId?: string
   return { content, requestId: body.id };
 }
 
-export class DeepSeekPlanAiClient implements PlanAiClient {
-  private readonly fetchImpl: typeof fetch;
-  private readonly baseUrl: string;
-  private readonly model: string;
-  private readonly apiKey?: string;
+export function buildRedTeamPrompt(input: { brief: Brief; plan: Plan; review: unknown }): string {
+  return [
+    "你是校园活动红队评审员。只评审给定的具体方案版本，从参与者体验、预算、执行难度、场地与安全四个视角寻找风险与遗漏。",
+    "每个视角至少提出一项问题。P0 表示安全、违法、隐私、歧视等必须阻断的风险，P1 表示预算超支、关键资源不足、流程不可执行等重要风险，P2 表示体验或执行优化类可接受风险。",
+    "P0/P1 的 blocking 必须为 true，P2 必须为 false。所有问题初始 status 为 open、resolutionNote 为空。",
+    "不得虚构场地可订、学校政策、联系人或精确价格；无法确认的外部事实必须标记 needsVerification 为 true，并在建议中写明需人工核实。",
+    "只返回 JSON，不要 Markdown。结构契约：",
+    JSON.stringify({
+      summary: "总体结论",
+      issues: [{
+        perspective: "参与者体验",
+        description: "具体风险",
+        severity: "P2",
+        rationale: "判断依据",
+        recommendation: "可执行修改建议",
+        blocking: false,
+        needsVerification: false,
+        status: "open",
+        resolutionNote: "",
+      }],
+    }, null, 2),
+    `活动简报：${JSON.stringify(input.brief)}`,
+    `当前方案版本：${JSON.stringify(input.plan)}`,
+    `偏好协调结论：${JSON.stringify(input.review)}`,
+  ].join("\n\n");
+}
+
+abstract class DeepSeekJsonClient {
+  protected readonly fetchImpl: typeof fetch;
+  protected readonly baseUrl: string;
+  protected readonly model: string;
+  protected readonly apiKey?: string;
   private readonly timeoutMs: number;
   private readonly retries: number;
 
@@ -95,10 +126,7 @@ export class DeepSeekPlanAiClient implements PlanAiClient {
     this.retries = options.retries ?? 1;
   }
 
-  async generatePlans(brief: Brief): Promise<AiGenerationResult> {
-    if (!this.apiKey) throw new AiGenerationError("未配置 DEEPSEEK_API_KEY，无法调用 AI");
-
-    const prompt = buildPlanPrompt(brief);
+  protected async request(prompt: string): Promise<AiGenerationResult> {
     let lastError: unknown;
     let lastRaw: string | undefined;
     let lastRequestId: string | undefined;
@@ -153,5 +181,19 @@ export class DeepSeekPlanAiClient implements PlanAiClient {
 
     const message = lastError instanceof Error ? lastError.message : "AI 生成失败";
     throw new AiGenerationError(`AI 生成失败：${message}`, lastRaw, lastRequestId);
+  }
+}
+
+export class DeepSeekPlanAiClient extends DeepSeekJsonClient implements PlanAiClient {
+  async generatePlans(brief: Brief): Promise<AiGenerationResult> {
+    if (!this.apiKey) throw new AiGenerationError("未配置 DEEPSEEK_API_KEY，无法调用 AI");
+    return this.request(buildPlanPrompt(brief));
+  }
+}
+
+export class DeepSeekRedTeamAiClient extends DeepSeekJsonClient implements RedTeamAiClient {
+  async reviewPlan(input: { brief: Brief; plan: Plan; review: unknown }): Promise<AiGenerationResult> {
+    if (!this.apiKey) throw new AiGenerationError("未配置 DEEPSEEK_API_KEY，无法调用 AI");
+    return this.request(buildRedTeamPrompt(input));
   }
 }

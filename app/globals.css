@@ -227,6 +227,12 @@ a { color: inherit; }
 .checkbox-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .checkbox-grid label { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid #d9deea; border-radius: 10px; font-size: 12px; font-weight: 600; }
 .checkbox-grid input { width: auto; }
+.stack { display: grid; gap: 12px; }
+.review-issue { padding: 16px; border: 1px solid #e0e5ef; border-radius: 14px; background: #fbfcfe; }
+.review-issue-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.review-issue-head > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.review-issue h3 { margin: 12px 0 8px; font-size: 15px; }
+.review-issue p { margin: 5px 0; }
 
 @media (max-width: 1080px) {
   .a-shell { grid-template-columns: 190px minmax(0, 1fr); }
