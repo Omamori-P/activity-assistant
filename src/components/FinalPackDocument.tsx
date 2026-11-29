@@ -1,5 +1,6 @@
 import type { FinalPack } from "@/server/final-pack";
 import { finalPackSectionTitles } from "@/shared/final-pack-sections";
+import { describePlanSource } from "@/lib/plan-source";
 
 const statusLabels = { open: "待处理", resolved: "已解决", accepted_risk: "已接受风险" };
 
@@ -67,8 +68,14 @@ export function FinalPackDocument({ pack }: { pack: FinalPack }) {
 
       <Section id="preferenceCoordination" index={6} title={finalPackSectionTitles.preferenceCoordination}>
         <p>{sections.preferenceCoordination.summary}</p>
-        {sections.preferenceCoordination.hardConflicts.map((conflict) => <div className="a-conflict" key={conflict.responseId + conflict.type}><b>{conflict.type} · {conflict.addressed ? "方案已覆盖" : "未解决"}</b>{conflict.text}</div>)}
+        {sections.preferenceCoordination.hardConflicts.map((conflict) => <div className="a-conflict" key={conflict.conflictId}><b>{conflict.type} · {conflict.addressed ? "方案已覆盖" : "未解决"}</b>{conflict.text}</div>)}
         {sections.preferenceCoordination.softConflicts.map((conflict) => <p className="tiny" key={conflict.dimension}><strong>{conflict.dimension}：</strong>{conflict.reason}；少数偏好 {conflict.minority}；{conflict.alternative}</p>)}
+        <h3>来源链与偏好快照依据</h3>
+        <ol className="pack-provenance">{sections.preferenceCoordination.provenance.map((item) => {
+          const parent = sections.preferenceCoordination.provenance.find((candidate) => candidate.id === item.parentVersionId);
+          return <li key={item.id}><strong>v{item.version} · {describePlanSource(item.sourceType)}</strong><span>{parent ? `父版本 v${parent.version}` : "起点"} · {new Date(item.createdAt).toLocaleString("zh-CN")}</span><span>{item.adjustmentId ? `调整建议 #${item.adjustmentId.slice(0, 8)}` : "无调整建议"}{item.preferenceSnapshotId ? ` · 偏好快照 #${item.preferenceSnapshotId.slice(0, 8)}` : ""}</span></li>;
+        })}</ol>
+        {sections.preferenceCoordination.preferenceSnapshot ? <div className="link-box"><strong>偏好快照 #{sections.preferenceCoordination.preferenceSnapshot.id.slice(0, 8)}</strong><span>{sections.preferenceCoordination.preferenceSnapshot.total} 份回答 · 第 {sections.preferenceCoordination.preferenceSnapshot.preferenceGeneration} 代 · {new Date(sections.preferenceCoordination.preferenceSnapshot.createdAt).toLocaleString("zh-CN")}</span><span className="muted">内容校验 {sections.preferenceCoordination.preferenceSnapshot.contentHash}</span></div> : <p className="tiny muted">当前版本尚无偏好快照依据。</p>}
       </Section>
 
       <Section id="redTeam" index={7} title={finalPackSectionTitles.redTeam}>

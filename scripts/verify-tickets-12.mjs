@@ -358,17 +358,30 @@ try {
   await stage("偏好收集关闭");
 
   await clickText("编辑当前方案");
-  await waitFor("!!document.querySelector('#plan-details')", "方案编辑表单");
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  const details = JSON.parse(await evaluate("document.querySelector('#plan-details').value"));
-  details.risks.push({ trigger: "参与者花生过敏", action: "已满足：花生过敏", owner: "后勤组" });
-  await evaluate("document.querySelector('#plan-details').focus(); document.querySelector('#plan-details').select();");
-  await send("Input.insertText", { text: JSON.stringify(details, null, 2) });
-  assert.equal(await evaluate("JSON.parse(document.querySelector('#plan-details').value).risks.at(-1).action"), "已满足：花生过敏");
+  await waitFor("!!document.querySelector('form.structured-plan-form')", "结构化方案编辑表单");
+  await clickText("添加风险预案");
+  await evaluate(`(() => {
+    const risks = [...document.querySelectorAll('input')].filter((item) => item.getAttribute('aria-label')?.endsWith('触发条件'));
+    const index = risks.length;
+    for (const [suffix, value] of [['触发条件', '参与者花生过敏'], ['应对动作', '采购前逐项核对配料表，不提供含花生食品'], ['负责人', '后勤组']]) {
+      const input = document.querySelector('input[aria-label="风险 ' + index + ' ' + suffix + '"]');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return index;
+  })()`);
+  await evaluate(`(() => {
+    const select = document.querySelector("select[aria-label='饮食限制覆盖动作']");
+    select.value = select.options[select.options.length - 1].value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  })()`);
   await new Promise((resolve) => setTimeout(resolve, 200));
+  await clickText("确认关联");
+  await waitFor("document.body.innerText.includes('饮食限制 · 已覆盖')", "结构化冲突关联");
   await clickText("保存为新版本");
   await waitFor("document.body.innerText.includes('当前 v2') && document.body.innerText.includes('硬冲突已处理')", "保存方案并解除硬冲突", 30_000);
-  await stage("方案修订解决硬冲突", { version: 2 });
+  await stage("方案修订解决硬冲突", { version: 2, conflictLink: true });
 
   await clickText("生成红队评审");
   await waitFor("document.querySelectorAll('.review-issue').length >= 4 && ![...document.querySelectorAll('button')].some((item) => item.textContent.includes('评审中'))", "真实 AI 红队评审", 240_000);

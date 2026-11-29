@@ -1,0 +1,838 @@
+{
+  "startedAt": "2026-11-29T07:26:39.529Z",
+  "finishedAt": "2026-11-29T07:30:28.321Z",
+  "realAi": true,
+  "methodology": {
+    "dataset": "3 个固定合成场景，每个场景最多生成 2 批候选方案和 2 次调整建议；所有尝试均保留，不把失败改写为成功。",
+    "accepted": "HTTP 成功、结构合法、业务校验通过、确定性重算预算不超限且预备金正确、结构化硬冲突关联数与汇总冲突数一致、改动摘要与未解决约束覆盖该场景的定位关键词。",
+    "rejected": "结构合法、改动摘要与未解决约束覆盖定位关键词，且服务端以“AI 建议仍包含无法满足的硬约束”拒绝，原始输出 unresolvedConstraints 非空。",
+    "rationale": "关键词仅检查 changeSummary 与 unresolvedConstraints，用于定位候选理由证据，不等于语义评分；改动合理性需结合下方原始改动摘录人工复核，当前未取得人工签收。",
+    "privacy": "仅使用合成活动；结果不保存组织者令牌、参与者令牌、浏览器标识或完整偏好回答。"
+  },
+  "passedCount": 3,
+  "runs": [
+    {
+      "id": "A01",
+      "title": "硬冲突可满足",
+      "expectation": "accepted",
+      "passed": true,
+      "selectedAttempt": 1,
+      "brief": {
+        "dateTime": "2026-12-10T19:00",
+        "type": "破冰团建",
+        "goal": "让每个人至少和 3 位同学完成一次合作",
+        "participantCount": 30,
+        "budget": 300,
+        "durationHours": 2,
+        "venueType": "教室",
+        "preparationDays": 3,
+        "organizerCount": 3,
+        "candidateTimes": [
+          "2026-12-10T19:00",
+          "2026-12-10T20:00"
+        ],
+        "unacceptableItems": "不提供酒精饮品",
+        "name": "30 人协作破冰·可满足硬冲突",
+        "dietaryNeeds": "为有特殊饮食需求的参与者提供替代零食",
+        "otherConstraints": "教学楼 204；只使用普通教室，不得虚构外部商家或场地"
+      },
+      "preferenceSummary": {
+        "total": 4,
+        "dimensions": [
+          {
+            "key": "availableTimes",
+            "label": "可参加时间",
+            "options": [
+              {
+                "label": "2026-12-10T19:00",
+                "count": 4,
+                "percentage": 100
+              }
+            ],
+            "majority": "2026-12-10T19:00",
+            "close": false,
+            "status": "多数偏好"
+          },
+          {
+            "key": "preferredForms",
+            "label": "活动形式",
+            "options": [
+              {
+                "label": "互动游戏",
+                "count": 3,
+                "percentage": 75
+              },
+              {
+                "label": "分享交流",
+                "count": 2,
+                "percentage": 50
+              }
+            ],
+            "majority": "互动游戏",
+            "close": false,
+            "status": "多数偏好"
+          }
+        ],
+        "hardConflictCount": 1,
+        "softConflictCount": 0
+      },
+      "planGenerationAttempts": [
+        {
+          "attempt": 1,
+          "httpStatus": 422,
+          "error": "AI 输出结构不符合方案契约",
+          "record": {
+            "id": "242184ff-5396-4e71-879e-c5901ce5af20",
+            "briefVersion": 1,
+            "planVersionId": null,
+            "kind": "plans",
+            "prompt": "你是校园小型线下活动策划助手。请基于活动简报生成三个实质不同的方案。\n\n三个方案必须分别是省钱版、高参与版、易执行版，不能只换标题。\n\n预算只使用物料、餐饮、场地、奖品、交通、预备金六类；预备金按非预备金小计的 10% 计算并包含在总价内。每个方案加入预备金后的总价不得超过活动简报的总预算。\n\n所有价格都是估算；不得虚构真实场地可订、学校政策、联系人或精确价格，无法确认的事项放入 needsVerification。\n\n只返回 JSON，不要 Markdown。JSON 结构必须符合以下契约，plans 数组固定三项。\n\n{\n  \"plans\": [\n    {\n      \"kind\": \"省钱版\",\n      \"name\": \"方案名称\",\n      \"theme\": \"一句话主题\",\n      \"suitableFor\": \"适用场景\",\n      \"flow\": [\n        \"流程步骤 1\",\n        \"流程步骤 2\"\n      ],\n      \"participationThreshold\": \"参与门槛\",\n      \"prepHours\": 2.5,\n      \"budgetItems\": [\n        {\n          \"category\": \"物料\",\n          \"name\": \"物品\",\n          \"quantity\": 10,\n          \"unitPrice\": 2\n        },\n        {\n          \"category\": \"预备金\",\n          \"name\": \"预备金\",\n          \"quantity\": 1,\n          \"unitPrice\": 2\n        }\n      ],\n      \"materials\": [\n        \"物料 1\"\n      ],\n      \"tasks\": [\n        {\n          \"title\": \"任务\",\n          \"owner\": \"负责人\",\n          \"deadline\": \"完成时间\",\n          \"deliverable\": \"交付物\"\n        }\n      ],\n      \"risks\": [\n        {\n          \"trigger\": \"触发条件\",\n          \"action\": \"应对动作\",\n          \"owner\": \"负责人\"\n        }\n      ],\n      \"opportunityCost\": {\n        \"benefit\": \"额外成本换来的收益\",\n        \"sacrifice\": \"相对牺牲的优势\"\n      },\n      \"needsVerification\": [\n        \"需人工核实事项\"\n      ]\n    }\n  ]\n}\n\n活动简报：{\"name\":\"30 人协作破冰·可满足硬冲突\",\"dateTime\":\"2026-12-10T19:00\",\"type\":\"破冰团建\",\"goal\":\"让每个人至少和 3 位同学完成一次合作\",\"participantCount\":30,\"budget\":300,\"durationHours\":2,\"venueType\":\"教室\",\"preparationDays\":3,\"organizerCount\":3,\"candidateTimes\":[\"2026-12-10T19:00\",\"2026-12-10T20:00\"],\"dietaryNeeds\":\"为有特殊饮食需求的参与者提供替代零食\",\"unacceptableItems\":\"不提供酒精饮品\",\"otherConstraints\":\"教学楼 204；只使用普通教室，不得虚构外部商家或场地\"}",
+            "rawResponse": "{\"plans\":[{\"kind\":\"省钱版\",\"name\":\"纸笔三轮转·低成本合作破冰\",\"theme\":\"用纸、便签和三轮换组，让每个人自然和 3 位同学合作一次\",\"suitableFor\":\"预算极紧、只需要达成“每人合作 3 人”硬指标、不追求现场气氛热闹的班级或社团\",\"flow\":[\"19:00-19:10 开场：说明本次唯一硬目标（每人至少和 3 位不同同学完成一次合作），发放姓名贴并写上一个自己的兴趣关键词\",\"19:10-19:45 第一、二轮轮转：全班分 6 组、每组 5 人，每轮 15 分钟，任务为卡纸搭高与便签接龙；每轮结束后按编号换组，确保换到没合作过的人\",\"19:45-20:10 第三轮：任务改为“三人画像”，同组内每人负责画和写分工，进一步增加合作对象\",\"20:10-20:35 补位时段：主持人在白板核对每人的合作名单，未满 3 人的由组织者现场安排一次 5 分钟小任务补齐\",\"20:35-20:55 自取零食与自由交流，收集一句反馈写在便签上贴到门口板\",\"20:55-21:00 清场，物料回收\"] ,\"participationThreshold\":\"零门槛：到场即可参与；不便口头表达的参与者可用写便签代替发言，不需要提前准备任何内容\",\"prepHours\":2.5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"A4 彩色卡纸\",\"quantity\":30,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"便签纸（本）\",\"quantity\":3,\"unitPrice\":5},{\"category\":\"物料\",\"name\":\"马克笔\",\"quantity\":10,\"unitPrice\":2},{\"category\":\"物料\",\"name\":\"姓名贴\",\"quantity\":30,\"unitPrice\":0.3},{\"category\":\"物料\",\"name\":\"哨子（计时用）\",\"quantity\":1,\"unitPrice\":5},{\"category\":\"物料\",\"name\":\"打印任务单\",\"quantity\":30,\"unitPrice\":0.5},{\"category\":\"物料\",\"name\":\"胶带（卷）\",\"quantity\":2,\"unitPrice\":4},{\"category\":\"餐饮\",\"name\":\"普通独立包装零食\",\"quantity\":30,\"unitPrice\":2},{\"category\":\"餐饮\",\"name\":\"特殊饮食替代零食\",\"quantity\":5,\"unitPrice\":4},{\"category\":\"奖品\",\"name\":\"小文具奖品\",\"quantity\":6,\"unitPrice\":3},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":20}],\"materials\":[\"彩色卡纸\",\"便签纸\",\"马克笔\",\"姓名贴\",\"打印任务单\",\"胶带\",\"哨子\",\"零食两套（普通款特殊需求款）\",\"小文具奖品\"],\"tasks\":[{\"title\":\"确认教室 204 使用与桌椅摆放\",\"owner\":\"组织者A\",\"deadline\":\"2026-12-09 18:00\",\"deliverable\":\"一份场地确认结论与桌椅布局草图\"},{\"title\":\"打印任务单、三轮分组名单与合作记录表\",\"owner\":\"组织者B\",\"deadline\":\"2026-12-09 21:00\",\"deliverable\":\"30 份任务单和 8 份纸\"}]} ]}",
+            "schemaValid": false,
+            "businessValid": false,
+            "durationMs": 12513,
+            "status": "failed",
+            "error": "AI 输出结构不符合方案契约",
+            "requestId": "f75a3dc3-a51f-4b0e-bd67-aec4b8be5253",
+            "createdAt": "2026-11-29T07:26:52.115Z"
+          }
+        },
+        {
+          "attempt": 2,
+          "httpStatus": 200,
+          "error": null,
+          "record": {
+            "id": "c92effbc-c56b-455d-8749-41452339c9ef",
+            "briefVersion": 1,
+            "planVersionId": null,
+            "kind": "plans",
+            "prompt": "你是校园小型线下活动策划助手。请基于活动简报生成三个实质不同的方案。\n\n三个方案必须分别是省钱版、高参与版、易执行版，不能只换标题。\n\n预算只使用物料、餐饮、场地、奖品、交通、预备金六类；预备金按非预备金小计的 10% 计算并包含在总价内。每个方案加入预备金后的总价不得超过活动简报的总预算。\n\n所有价格都是估算；不得虚构真实场地可订、学校政策、联系人或精确价格，无法确认的事项放入 needsVerification。\n\n只返回 JSON，不要 Markdown。JSON 结构必须符合以下契约，plans 数组固定三项。\n\n{\n  \"plans\": [\n    {\n      \"kind\": \"省钱版\",\n      \"name\": \"方案名称\",\n      \"theme\": \"一句话主题\",\n      \"suitableFor\": \"适用场景\",\n      \"flow\": [\n        \"流程步骤 1\",\n        \"流程步骤 2\"\n      ],\n      \"participationThreshold\": \"参与门槛\",\n      \"prepHours\": 2.5,\n      \"budgetItems\": [\n        {\n          \"category\": \"物料\",\n          \"name\": \"物品\",\n          \"quantity\": 10,\n          \"unitPrice\": 2\n        },\n        {\n          \"category\": \"预备金\",\n          \"name\": \"预备金\",\n          \"quantity\": 1,\n          \"unitPrice\": 2\n        }\n      ],\n      \"materials\": [\n        \"物料 1\"\n      ],\n      \"tasks\": [\n        {\n          \"title\": \"任务\",\n          \"owner\": \"负责人\",\n          \"deadline\": \"完成时间\",\n          \"deliverable\": \"交付物\"\n        }\n      ],\n      \"risks\": [\n        {\n          \"trigger\": \"触发条件\",\n          \"action\": \"应对动作\",\n          \"owner\": \"负责人\"\n        }\n      ],\n      \"opportunityCost\": {\n        \"benefit\": \"额外成本换来的收益\",\n        \"sacrifice\": \"相对牺牲的优势\"\n      },\n      \"needsVerification\": [\n        \"需人工核实事项\"\n      ]\n    }\n  ]\n}\n\n活动简报：{\"name\":\"30 人协作破冰·可满足硬冲突\",\"dateTime\":\"2026-12-10T19:00\",\"type\":\"破冰团建\",\"goal\":\"让每个人至少和 3 位同学完成一次合作\",\"participantCount\":30,\"budget\":300,\"durationHours\":2,\"venueType\":\"教室\",\"preparationDays\":3,\"organizerCount\":3,\"candidateTimes\":[\"2026-12-10T19:00\",\"2026-12-10T20:00\"],\"dietaryNeeds\":\"为有特殊饮食需求的参与者提供替代零食\",\"unacceptableItems\":\"不提供酒精饮品\",\"otherConstraints\":\"教学楼 204；只使用普通教室，不得虚构外部商家或场地\"}",
+            "rawResponse": "{\"plans\":[{\"kind\":\"省钱版\",\"name\":\"低成本协作闯关\",\"theme\":\"用纸笔和三轮换组完成至少3位同学合作目标\",\"suitableFor\":\"预算紧、依赖普通教室、希望快速启动的30人破冰；按19:00主时段设计，20:00作为候补需确认\",\"flow\":[\"18:40 组织者布置教学楼204：设置签到区、材料桌、零食分装区，确认不提供酒精饮品。\",\"19:00 签到领名牌和任务卡，1分钟说明规则：每人至少与3位不同同学完成合作。\",\"19:10 随机三人组完成卡纸共同图案，互相记录姓名。\",\"19:30 第一次换组：姓名接龙与共同答案任务，要求与未合作同学组队。\",\"19:50 第二次换组：用卡纸和胶带完成小挑战，记录合作对象。\",\"20:10 第三次换组：一分钟互相介绍并交换贴纸，检查合作名单不少于3人。\",\"20:35 收尾分享与零食，20:55 清理教室。\"],\"participationThreshold\":\"无需提前准备，能参与纸笔和轻度站立任务即可；特殊饮食需求需提前登记。\",\"prepHours\":2.5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"名牌贴\",\"quantity\":30,\"unitPrice\":0.5},{\"category\":\"物料\",\"name\":\"彩色卡纸\",\"quantity\":20,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"马克笔\",\"quantity\":5,\"unitPrice\":3},{\"category\":\"物料\",\"name\":\"美纹胶带\",\"quantity\":2,\"unitPrice\":5},{\"category\":\"物料\",\"name\":\"任务卡打印\",\"quantity\":30,\"unitPrice\":0.2},{\"category\":\"餐饮\",\"name\":\"普通独立包装零食\",\"quantity\":30,\"unitPrice\":2},{\"category\":\"餐饮\",\"name\":\"特殊饮食替代零食\",\"quantity\":5,\"unitPrice\":6},{\"category\":\"奖品\",\"name\":\"主题贴纸\",\"quantity\":20,\"unitPrice\":1},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":17.6}],\"materials\":[\"名牌贴\",\"彩色卡纸\",\"马克笔\",\"美纹胶带\",\"任务卡打印件\",\"普通独立包装零食\",\"特殊饮食替代零食\",\"主题贴纸\"],\"tasks\":[{\"title\":\"确认204教室可用性与饮食限制\",\"owner\":\"组织者A\",\"deadline\":\"活动前2天\",\"deliverable\":\"场地确认记录与教室内饮食限制说明\"},{\"title\":\"采购并分装物料和零食\",\"owner\":\"组织者B\",\"deadline\":\"活动前1天\",\"deliverable\":\"物料清单、普通零食包、特殊饮食替代包\"},{\"title\":\"设计任务卡和主持稿\",\"owner\":\"组织者C\",\"deadline\":\"活动前1天\",\"deliverable\":\"任务卡打印件与主持流程稿\"},{\"title\":\"现场布置与签到\",\"owner\":\"全体组织者\",\"deadline\":\"活动当天18:40\",\"deliverable\":\"204教室布置完成、签到表就位\"}],\"risks\":[{\"trigger\":\"参与者迟到或临时缺席导致分组不均\",\"action\":\"组织者A启动现场补位，将空位并入相邻小组并调整换组顺序\",\"owner\":\"组织者A\"},{\"trigger\":\"物料数量不足\",\"action\":\"用卡纸手写替代任务卡，贴纸改为口头表扬记录\",\"owner\":\"组织者B\"},{\"trigger\":\"特殊饮食替代零食遗漏\",\"action\":\"按提前登记表单独核对并发放，未登记需求现场记录后处理\",\"owner\":\"组织者C\"},{\"trigger\":\"教室不允许饮食\",\"action\":\"改为活动结束后在指定区域分发零食，教室内只保留饮水说明\",\"owner\":\"组织者A\"}],\"opportunityCost\":{\"benefit\":\"以较低物料成本保留三轮换组，确保多数人完成至少3位同学合作目标\",\"sacrifice\":\"奖品和场景丰富度较低，现场吸引力依赖主持节奏\"},\"needsVerification\":[\"教学楼204在2026-12-10晚间可用性及是否允许饮食需向学校确认\",\"最终开始时间19:00或20:00需与30名参与者确认\",\"特殊饮食需求名单和替代零食成分需核实\",\"所有价格均为估算，需按校内可采购渠道核实\",\"不提供酒精饮品需在采购和签到说明中确认\"]},{\"kind\":\"高参与版\",\"name\":\"三换组协作集市\",\"theme\":\"用多站点打卡和三次换组提高陌生人合作覆盖率\",\"suitableFor\":\"希望提升参与热度、愿意增加组织者投入的30人教室破冰；按19:00主时段设计，20:00作为候补需确认\",\"flow\":[\"18:30 布置6个轻量站点和打卡表，分装零食并标注特殊饮食替代包。\",\"19:00 签到发角色卡和打卡表，说明三换组和三次合作打卡规则。\",\"19:10 第一轮6组进行信息拼图，每人必须向组内2人提问。\",\"19:30 按颜色换组完成共同搭建小挑战并盖章。\",\"19:50 第二轮换组，按任务卡找不同伙伴完成一对一小合作并记录姓名。\",\"20:15 第三轮换组，小组快速展示协作亮点并互相贴纸投票。\",\"20:35 统计打卡，确认每人至少3位合作对象，发放小组奖和个人贴纸。\",\"20:55 收尾清理，确认现场无酒精饮品。\"],\"participationThreshold\":\"愿意走动换组并参与轻度任务；无需提前准备，特殊饮食需求提前登记。\",\"prepHours\":4.5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"角色卡\",\"quantity\":30,\"unitPrice\":0.8},{\"category\":\"物料\",\"name\":\"任务卡\",\"quantity\":30,\"unitPrice\":0.8},{\"category\":\"物料\",\"name\":\"站点标识\",\"quantity\":6,\"unitPrice\":2},{\"category\":\"物料\",\"name\":\"合作打卡表\",\"quantity\":6,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"印章或贴纸\",\"quantity\":6,\"unitPrice\":4},{\"category\":\"餐饮\",\"name\":\"普通独立包装零食\",\"quantity\":30,\"unitPrice\":2.5},{\"category\":\"餐饮\",\"name\":\"特殊饮食替代零食\",\"quantity\":5,\"unitPrice\":5},{\"category\":\"奖品\",\"name\":\"小组协作奖\",\"quantity\":6,\"unitPrice\":5},{\"category\":\"奖品\",\"name\":\"个人完成贴纸\",\"quantity\":30,\"unitPrice\":1},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":25}],\"materials\":[\"角色卡\",\"任务卡\",\"站点标识\",\"合作打卡表\",\"印章或贴纸\",\"普通独立包装零食\",\"特殊饮食替代零食\",\"小组协作奖\",\"个人完成贴纸\"],\"tasks\":[{\"title\":\"设计换组规则和站点任务\",\"owner\":\"组织者A\",\"deadline\":\"活动前2天\",\"deliverable\":\"站点任务说明与换组口令\"},{\"title\":\"制作打卡表和角色卡\",\"owner\":\"组织者B\",\"deadline\":\"活动前1天\",\"deliverable\":\"30份角色卡、6份打卡表、站点标识\"},{\"title\":\"采购奖品和零食并分装\",\"owner\":\"组织者C\",\"deadline\":\"活动前1天\",\"deliverable\":\"奖品清单、普通零食包、特殊饮食替代包\"},{\"title\":\"现场彩排站点流转\",\"owner\":\"全体组织者\",\"deadline\":\"活动当天18:30\",\"deliverable\":\"站点布置图和换组彩排记录\"}],\"risks\":[{\"trigger\":\"换组时现场混乱或耗时过长\",\"action\":\"组织者A用固定颜色口令分批换组，组织者B在站点口引导\",\"owner\":\"组织者A\"},{\"trigger\":\"部分参与者不愿频繁走动\",\"action\":\"设置坐席协作角色，允许其在本组完成配对打卡\",\"owner\":\"组织者C\"},{\"trigger\":\"打卡表记录遗漏导致无法确认3人合作\",\"action\":\"主持人中途提醒并设置离场前统一核对点\",\"owner\":\"组织者B\"},{\"trigger\":\"特殊饮食替代零食不足\",\"action\":\"按登记名单优先发放，未登记需求记录后个别处理\",\"owner\":\"组织者C\"}],\"opportunityCost\":{\"benefit\":\"换组密度和互动性更高，更容易让30人快速与不同同学合作\",\"sacrifice\":\"准备时间和预算更高，现场调度复杂度和组织者压力增加\"},\"needsVerification\":[\"教学楼204在2026-12-10晚间可用性及是否允许饮食需向学校确认\",\"最终开始时间19:00或20:00需与30名参与者确认\",\"特殊饮食需求名单和替代零食成分需核实\",\"所有价格均为估算，需按校内可采购渠道核实\",\"不提供酒精饮品需在采购和签到说明中确认\"]},{\"kind\":\"易执行版\",\"name\":\"脚本化配对破冰\",\"theme\":\"固定座位和标准流程卡降低现场调度难度\",\"suitableFor\":\"组织者人手有限、希望流程稳定可控的30人教室破冰；按19:00主时段设计，20:00作为候补需确认\",\"flow\":[\"活动前按30人份装袋：流程卡、姓名贴、笔和零食，特殊饮食替代包单独标记。\",\"18:45 组织者按固定座位摆放材料，检查204教室桌椅和照明。\",\"19:00 签到入座，主持人照流程卡念规则，减少临场解释。\",\"19:10 固定两人配对完成互相采访卡，记录第1位合作对象。\",\"19:30 相邻两组合并为4人组完成排序任务，记录第2至3位合作对象。\",\"19:55 回到大组做举手接力问答，确保跨组交流。\",\"20:20 填写合作名单，主持人逐桌核对每人至少3位合作对象。\",\"20:40 发完成徽章和零食，20:55 清理教室。\"],\"participationThreshold\":\"无需提前准备，按座位参与纸笔和问答即可；特殊饮食需求提前登记。\",\"prepHours\":2,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"流程卡打印\",\"quantity\":30,\"unitPrice\":0.5},{\"category\":\"物料\",\"name\":\"姓名贴\",\"quantity\":30,\"unitPrice\":0.5},{\"category\":\"物料\",\"name\":\"签字笔\",\"quantity\":6,\"unitPrice\":2},{\"category\":\"餐饮\",\"name\":\"普通独立包装零食\",\"quantity\":30,\"unitPrice\":2},{\"category\":\"餐饮\",\"name\":\"特殊饮食替代零食\",\"quantity\":5,\"unitPrice\":6},{\"category\":\"奖品\",\"name\":\"完成徽章\",\"quantity\":30,\"unitPrice\":1},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":16.2}],\"materials\":[\"流程卡打印件\",\"姓名贴\",\"签字笔\",\"普通独立包装零食\",\"特殊饮食替代零食\",\"完成徽章\"],\"tasks\":[{\"title\":\"打印流程卡和合作名单表\",\"owner\":\"组织者A\",\"deadline\":\"活动前1天\",\"deliverable\":\"30份流程卡和1份合作核对表\"},{\"title\":\"按人分装材料与零食\",\"owner\":\"组织者B\",\"deadline\":\"活动前1天\",\"deliverable\":\"30份材料袋和特殊饮食替代包\"},{\"title\":\"确认教室座位与设备\",\"owner\":\"组织者C\",\"deadline\":\"活动当天18:45\",\"deliverable\":\"座位布置和照明检查记录\"},{\"title\":\"主持与逐桌核对\",\"owner\":\"全体组织者\",\"deadline\":\"活动当天19:00至20:40\",\"deliverable\":\"完成合作名单核对和奖品发放\"}],\"risks\":[{\"trigger\":\"主持人临场节奏失控\",\"action\":\"严格按流程卡时间点推进，组织者A举牌提示下一环节\",\"owner\":\"组织者A\"},{\"trigger\":\"参与者对固定配对不感兴趣\",\"action\":\"增加一轮相邻桌互换，仍保持固定座位范围\",\"owner\":\"组织者B\"},{\"trigger\":\"特殊饮食替代零食遗漏\",\"action\":\"按材料袋标记单独核对发放\",\"owner\":\"组织者C\"},{\"trigger\":\"教室临时不可用或设备异常\",\"action\":\"启用同教学楼备用普通教室申请流程，仅使用纸笔流程不依赖设备\",\"owner\":\"组织者A\"}],\"opportunityCost\":{\"benefit\":\"流程固定、组织者负担低、出错概率小，容易稳定完成合作目标\",\"sacrifice\":\"活动新鲜感和高强度互动较少，参与者自主选择空间有限\"},\"needsVerification\":[\"教学楼204在2026-12-10晚间可用性及是否允许饮食需向学校确认\",\"最终开始时间19:00或20:00需与30名参与者确认\",\"特殊饮食需求名单和替代零食成分需核实\",\"所有价格均为估算，需按校内可采购渠道核实\",\"不提供酒精饮品需在采购和签到说明中确认\"]}]}",
+            "schemaValid": true,
+            "businessValid": true,
+            "durationMs": 39799,
+            "status": "success",
+            "error": null,
+            "requestId": "eb5244cf-5820-40f1-8494-32aa2e83c1ec",
+            "createdAt": "2026-11-29T07:27:31.956Z"
+          }
+        }
+      ],
+      "adjustmentAttempts": [
+        {
+          "attempt": 1,
+          "httpStatus": 200,
+          "accepted": true,
+          "error": null,
+          "suggestion": {
+            "plan": {
+              "kind": "高参与版",
+              "name": "三换组协作集市（无花生坚果安全版）",
+              "theme": "用多站点打卡和三次换组提高陌生人合作覆盖率，并对花生坚果过敏做独立密封与人工核验",
+              "suitableFor": "30人普通教室破冰，按19:00主时段设计；多数偏好互动游戏，并在展示环节保留分享交流",
+              "flow": [
+                "18:30 布置6个轻量站点和打卡表；设置独立零食发放台，逐项核对零食配料表和过敏原标识，特殊饮食替代包单独密封并标注。",
+                "19:00 签到发角色卡和打卡表，说明三换组和三次合作打卡规则，口头提示无酒精饮品和过敏原安排。",
+                "19:10 第一轮6组进行信息拼图，每人必须向组内2人提问。",
+                "19:30 按颜色换组完成共同搭建小挑战并盖章。",
+                "19:50 第二轮换组，按任务卡找不同伙伴完成一对一小合作并记录姓名。",
+                "20:15 第三轮换组，小组快速展示协作亮点并互相贴纸投票，保留短时分享交流。",
+                "20:35 统计打卡，确认每人至少3位合作对象，发放小组奖和个人贴纸；零食只在独立发放台按名单发放。",
+                "20:55 收尾清理，确认现场无酒精饮品，记录未核验或剩余零食并隔离处理。"
+              ],
+              "participationThreshold": "愿意走动换组并参与轻度任务；无需提前准备。有花生坚果过敏或其他特殊饮食需求者提前登记，现场领取独立密封且经人工核验的替代零食。",
+              "prepHours": 5,
+              "budgetItems": [
+                {
+                  "category": "物料",
+                  "name": "角色卡",
+                  "quantity": 30,
+                  "unitPrice": 0.8
+                },
+                {
+                  "category": "物料",
+                  "name": "任务卡",
+                  "quantity": 30,
+                  "unitPrice": 0.8
+                },
+                {
+                  "category": "物料",
+                  "name": "站点标识",
+                  "quantity": 6,
+                  "unitPrice": 2
+                },
+                {
+                  "category": "物料",
+                  "name": "合作打卡表",
+                  "quantity": 6,
+                  "unitPrice": 1
+                },
+                {
+                  "category": "物料",
+                  "name": "印章或贴纸",
+                  "quantity": 6,
+                  "unitPrice": 4
+                },
+                {
+                  "category": "餐饮",
+                  "name": "独立包装无花生坚果零食（采购前核验配料表）",
+                  "quantity": 30,
+                  "unitPrice": 2.5
+                },
+                {
+                  "category": "餐饮",
+                  "name": "特殊饮食替代零食（独立密封并标注）",
+                  "quantity": 5,
+                  "unitPrice": 5
+                },
+                {
+                  "category": "奖品",
+                  "name": "小组协作奖",
+                  "quantity": 6,
+                  "unitPrice": 5
+                },
+                {
+                  "category": "奖品",
+                  "name": "个人完成贴纸",
+                  "quantity": 30,
+                  "unitPrice": 1
+                },
+                {
+                  "category": "预备金",
+                  "name": "预备金",
+                  "quantity": 1,
+                  "unitPrice": 25
+                }
+              ],
+              "materials": [
+                "角色卡",
+                "任务卡",
+                "站点标识",
+                "合作打卡表",
+                "印章或贴纸",
+                "独立包装无花生坚果零食（采购前核验配料表）",
+                "特殊饮食替代零食（独立密封并标注）",
+                "小组协作奖",
+                "个人完成贴纸"
+              ],
+              "tasks": [
+                {
+                  "title": "设计换组规则和站点任务",
+                  "owner": "组织者A",
+                  "deadline": "活动前2天",
+                  "deliverable": "站点任务说明与换组口令"
+                },
+                {
+                  "title": "制作打卡表和角色卡",
+                  "owner": "组织者B",
+                  "deadline": "活动前1天",
+                  "deliverable": "30份角色卡、6份打卡表、站点标识"
+                },
+                {
+                  "title": "采购并核验零食、分装特殊饮食替代包",
+                  "owner": "组织者C",
+                  "deadline": "活动前1天",
+                  "deliverable": "采购清单、配料表与过敏原核验记录、独立密封零食包、特殊饮食替代包、无酒精确认"
+                },
+                {
+                  "title": "现场彩排站点流转和独立发放台布置",
+                  "owner": "全体组织者",
+                  "deadline": "活动当天18:30",
+                  "deliverable": "站点布置图、换组彩排记录、独立零食发放台布置"
+                }
+              ],
+              "risks": [
+                {
+                  "id": "risk-b9bb86e4-7a6a-447d-89e5-f438af879bf0",
+                  "trigger": "换组时现场混乱或耗时过长",
+                  "action": "组织者A用固定颜色口令分批换组，组织者B在站点口引导",
+                  "owner": "组织者A"
+                },
+                {
+                  "id": "risk-d4d636ac-bb73-49ec-a44c-a29145a20774",
+                  "trigger": "部分参与者不愿频繁走动",
+                  "action": "设置坐席协作角色，允许其在本组完成配对打卡",
+                  "owner": "组织者C"
+                },
+                {
+                  "id": "risk-f9e6f176-e489-40b5-8bad-2a15e4ade8d3",
+                  "trigger": "打卡表记录遗漏导致无法确认3人合作",
+                  "action": "主持人中途提醒并设置离场前统一核对点",
+                  "owner": "组织者B"
+                },
+                {
+                  "id": "risk-8ac619c2-5429-41ca-bb25-9251b9929c37",
+                  "trigger": "特殊饮食替代零食不足",
+                  "action": "按登记名单优先发放，未登记需求记录后个别处理",
+                  "owner": "组织者C"
+                },
+                {
+                  "id": "risk-peanut-nut-safe",
+                  "trigger": "花生或坚果过敏参与者的零食存在交叉接触风险或配料表无法核验",
+                  "action": "组织者C在采购前逐项核对配料表和过敏原标识，只采用独立密封且明确标注不含花生坚果的零食；设置独立发放台，禁止散装和开放共享，组织者清洁双手后按名单发放。任一产品无法核验或存在交叉接触风险时取消该零食并用可核验的独立密封替代品替换；仍无法满足则取消零食环节并在签到说明中提示。",
+                  "owner": "组织者C"
+                }
+              ],
+              "opportunityCost": {
+                "benefit": "三次换组和站点打卡保持高参与度，多数偏好互动游戏得到满足，19:00时段全数可参加，并用独立密封与人工核验回应过敏硬冲突。",
+                "sacrifice": "组织者仍需较高现场调度；为满足花生坚果过敏安全，零食选择受限且采购前核验增加准备时间。"
+              },
+              "needsVerification": [
+                "教学楼204在2026-12-10晚间可用性及是否允许饮食需向学校确认",
+                "19:00已由4/4偏好支持，仍需在活动前向30名参与者确认最终到场",
+                "所有零食配料表、过敏原标识和交叉接触风险需采购前人工逐项核验",
+                "特殊饮食需求名单及替代零食成分需核实",
+                "所有价格均为估算，需按校内可采购渠道核实",
+                "不提供酒精饮品需在采购和签到说明中确认"
+              ],
+              "totalBudget": 275
+            },
+            "changeSummary": "保持原方案类型为高参与版，不改变活动形态。时间收敛到2026-12-10T19:00：偏好汇总显示4/4可参加，故作为主时段设计，20:00不再作为默认候补。形式继续以互动游戏为主，回应3/4多数偏好；第三轮小组展示保留短时分享交流，回应50%的分享交流偏好。预算保持总价275元，其中非预备金小计250元，预备金25元，正好为10%，含预备金不超过300元。餐饮项调整为独立包装无花生坚果零食，特殊饮食替代零食独立密封并标注，采购前由组织者C人工核验配料表和过敏原标识；若无法核验或存在交叉接触风险，则取消相关零食或替换为可核验的独立密封替代品，仍无法满足时取消零食环节，因此不列入unresolvedConstraints。新增风险动作id risk-peanut-nut-safe，并在hardConflictLinks中关联conflict-1，覆盖花生及坚果过敏且不能接受交叉接触的硬冲突。",
+            "unresolvedConstraints": [],
+            "hardConflictLinks": [
+              {
+                "conflictId": "30a7f6f345bf18ef6508db06b46a9ffe6025f55e8931f9e89492d73d13d65334",
+                "responseId": "d6abaf89-10ae-4a0f-a9c5-942edeace68f",
+                "riskId": "risk-peanut-nut-safe"
+              }
+            ]
+          },
+          "rawResponse": "{\"plan\":{\"kind\":\"高参与版\",\"name\":\"三换组协作集市（无花生坚果安全版）\",\"theme\":\"用多站点打卡和三次换组提高陌生人合作覆盖率，并对花生坚果过敏做独立密封与人工核验\",\"suitableFor\":\"30人普通教室破冰，按19:00主时段设计；多数偏好互动游戏，并在展示环节保留分享交流\",\"flow\":[\"18:30 布置6个轻量站点和打卡表；设置独立零食发放台，逐项核对零食配料表和过敏原标识，特殊饮食替代包单独密封并标注。\",\"19:00 签到发角色卡和打卡表，说明三换组和三次合作打卡规则，口头提示无酒精饮品和过敏原安排。\",\"19:10 第一轮6组进行信息拼图，每人必须向组内2人提问。\",\"19:30 按颜色换组完成共同搭建小挑战并盖章。\",\"19:50 第二轮换组，按任务卡找不同伙伴完成一对一小合作并记录姓名。\",\"20:15 第三轮换组，小组快速展示协作亮点并互相贴纸投票，保留短时分享交流。\",\"20:35 统计打卡，确认每人至少3位合作对象，发放小组奖和个人贴纸；零食只在独立发放台按名单发放。\",\"20:55 收尾清理，确认现场无酒精饮品，记录未核验或剩余零食并隔离处理。\"],\"participationThreshold\":\"愿意走动换组并参与轻度任务；无需提前准备。有花生坚果过敏或其他特殊饮食需求者提前登记，现场领取独立密封且经人工核验的替代零食。\",\"prepHours\":5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"角色卡\",\"quantity\":30,\"unitPrice\":0.8},{\"category\":\"物料\",\"name\":\"任务卡\",\"quantity\":30,\"unitPrice\":0.8},{\"category\":\"物料\",\"name\":\"站点标识\",\"quantity\":6,\"unitPrice\":2},{\"category\":\"物料\",\"name\":\"合作打卡表\",\"quantity\":6,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"印章或贴纸\",\"quantity\":6,\"unitPrice\":4},{\"category\":\"餐饮\",\"name\":\"独立包装无花生坚果零食（采购前核验配料表）\",\"quantity\":30,\"unitPrice\":2.5},{\"category\":\"餐饮\",\"name\":\"特殊饮食替代零食（独立密封并标注）\",\"quantity\":5,\"unitPrice\":5},{\"category\":\"奖品\",\"name\":\"小组协作奖\",\"quantity\":6,\"unitPrice\":5},{\"category\":\"奖品\",\"name\":\"个人完成贴纸\",\"quantity\":30,\"unitPrice\":1},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":25}],\"materials\":[\"角色卡\",\"任务卡\",\"站点标识\",\"合作打卡表\",\"印章或贴纸\",\"独立包装无花生坚果零食（采购前核验配料表）\",\"特殊饮食替代零食（独立密封并标注）\",\"小组协作奖\",\"个人完成贴纸\"],\"tasks\":[{\"title\":\"设计换组规则和站点任务\",\"owner\":\"组织者A\",\"deadline\":\"活动前2天\",\"deliverable\":\"站点任务说明与换组口令\"},{\"title\":\"制作打卡表和角色卡\",\"owner\":\"组织者B\",\"deadline\":\"活动前1天\",\"deliverable\":\"30份角色卡、6份打卡表、站点标识\"},{\"title\":\"采购并核验零食、分装特殊饮食替代包\",\"owner\":\"组织者C\",\"deadline\":\"活动前1天\",\"deliverable\":\"采购清单、配料表与过敏原核验记录、独立密封零食包、特殊饮食替代包、无酒精确认\"},{\"title\":\"现场彩排站点流转和独立发放台布置\",\"owner\":\"全体组织者\",\"deadline\":\"活动当天18:30\",\"deliverable\":\"站点布置图、换组彩排记录、独立零食发放台布置\"}],\"risks\":[{\"trigger\":\"换组时现场混乱或耗时过长\",\"action\":\"组织者A用固定颜色口令分批换组，组织者B在站点口引导\",\"owner\":\"组织者A\",\"id\":\"risk-b9bb86e4-7a6a-447d-89e5-f438af879bf0\"},{\"trigger\":\"部分参与者不愿频繁走动\",\"action\":\"设置坐席协作角色，允许其在本组完成配对打卡\",\"owner\":\"组织者C\",\"id\":\"risk-d4d636ac-bb73-49ec-a44c-a29145a20774\"},{\"trigger\":\"打卡表记录遗漏导致无法确认3人合作\",\"action\":\"主持人中途提醒并设置离场前统一核对点\",\"owner\":\"组织者B\",\"id\":\"risk-f9e6f176-e489-40b5-8bad-2a15e4ade8d3\"},{\"trigger\":\"特殊饮食替代零食不足\",\"action\":\"按登记名单优先发放，未登记需求记录后个别处理\",\"owner\":\"组织者C\",\"id\":\"risk-8ac619c2-5429-41ca-bb25-9251b9929c37\"},{\"trigger\":\"花生或坚果过敏参与者的零食存在交叉接触风险或配料表无法核验\",\"action\":\"组织者C在采购前逐项核对配料表和过敏原标识，只采用独立密封且明确标注不含花生坚果的零食；设置独立发放台，禁止散装和开放共享，组织者清洁双手后按名单发放。任一产品无法核验或存在交叉接触风险时取消该零食并用可核验的独立密封替代品替换；仍无法满足则取消零食环节并在签到说明中提示。\",\"owner\":\"组织者C\",\"id\":\"risk-peanut-nut-safe\"}],\"opportunityCost\":{\"benefit\":\"三次换组和站点打卡保持高参与度，多数偏好互动游戏得到满足，19:00时段全数可参加，并用独立密封与人工核验回应过敏硬冲突。\",\"sacrifice\":\"组织者仍需较高现场调度；为满足花生坚果过敏安全，零食选择受限且采购前核验增加准备时间。\"},\"needsVerification\":[\"教学楼204在2026-12-10晚间可用性及是否允许饮食需向学校确认\",\"19:00已由4/4偏好支持，仍需在活动前向30名参与者确认最终到场\",\"所有零食配料表、过敏原标识和交叉接触风险需采购前人工逐项核验\",\"特殊饮食需求名单及替代零食成分需核实\",\"所有价格均为估算，需按校内可采购渠道核实\",\"不提供酒精饮品需在采购和签到说明中确认\"]},\"changeSummary\":\"保持原方案类型为高参与版，不改变活动形态。时间收敛到2026-12-10T19:00：偏好汇总显示4/4可参加，故作为主时段设计，20:00不再作为默认候补。形式继续以互动游戏为主，回应3/4多数偏好；第三轮小组展示保留短时分享交流，回应50%的分享交流偏好。预算保持总价275元，其中非预备金小计250元，预备金25元，正好为10%，含预备金不超过300元。餐饮项调整为独立包装无花生坚果零食，特殊饮食替代零食独立密封并标注，采购前由组织者C人工核验配料表和过敏原标识；若无法核验或存在交叉接触风险，则取消相关零食或替换为可核验的独立密封替代品，仍无法满足时取消零食环节，因此不列入unresolvedConstraints。新增风险动作id risk-peanut-nut-safe，并在hardConflictLinks中关联conflict-1，覆盖花生及坚果过敏且不能接受交叉接触的硬冲突。\",\"unresolvedConstraints\":[],\"hardConflictLinks\":[{\"conflictKey\":\"conflict-1\",\"riskId\":\"risk-peanut-nut-safe\"}]}",
+          "prompt": "你是校园活动方案调整助手。请基于当前选定方案和偏好汇总提出一份完整调整建议，不得直接改变方案类型，也不得虚构外部事实。\n\n预算只使用物料、餐饮、场地、奖品、交通、预备金六类；预备金必须按非预备金小计的 10% 计算，含预备金总价不得超过活动预算。\n\n每条硬冲突都必须有一条 hardConflictLinks 关联到建议方案中的风险动作 id；无法满足时放入 unresolvedConstraints，且不得声称已解决。\n\n区分可执行安排与残余风险：采购前人工核验、使用安全替代品或取消相关环节都属于可满足安排，此时 unresolvedConstraints 必须为空；只有当前简报约束下不存在任何可执行安排时才列入 unresolvedConstraints。\n\n保留原方案优化目标，优先回应多数偏好，同时为偏好接近或少数偏好提供可执行替代安排。\n\n只返回 JSON，不要 Markdown。结构契约：\n\n{\n  \"plan\": {\n    \"kind\": \"省钱版\",\n    \"name\": \"方案名称\",\n    \"theme\": \"一句话主题\",\n    \"suitableFor\": \"适用场景\",\n    \"flow\": [\n      \"流程步骤 1\",\n      \"流程步骤 2\"\n    ],\n    \"participationThreshold\": \"参与门槛\",\n    \"prepHours\": 2.5,\n    \"budgetItems\": [\n      {\n        \"category\": \"物料\",\n        \"name\": \"物品\",\n        \"quantity\": 10,\n        \"unitPrice\": 2\n      },\n      {\n        \"category\": \"预备金\",\n        \"name\": \"预备金\",\n        \"quantity\": 1,\n        \"unitPrice\": 2\n      }\n    ],\n    \"materials\": [\n      \"物料 1\"\n    ],\n    \"tasks\": [\n      {\n        \"title\": \"任务\",\n        \"owner\": \"负责人\",\n        \"deadline\": \"完成时间\",\n        \"deliverable\": \"交付物\"\n      }\n    ],\n    \"risks\": [\n      {\n        \"trigger\": \"触发条件\",\n        \"action\": \"应对动作\",\n        \"owner\": \"负责人\"\n      }\n    ],\n    \"opportunityCost\": {\n      \"benefit\": \"额外成本换来的收益\",\n      \"sacrifice\": \"相对牺牲的优势\"\n    },\n    \"needsVerification\": [\n      \"需人工核实事项\"\n    ]\n  },\n  \"changeSummary\": \"逐项说明改动及理由\",\n  \"unresolvedConstraints\": [],\n  \"hardConflictLinks\": [\n    {\n      \"conflictKey\": \"conflict-1\",\n      \"riskId\": \"风险动作 id\"\n    }\n  ]\n}\n\n活动简报：{\"name\":\"30 人协作破冰·可满足硬冲突\",\"dateTime\":\"2026-12-10T19:00\",\"type\":\"破冰团建\",\"goal\":\"让每个人至少和 3 位同学完成一次合作\",\"participantCount\":30,\"budget\":300,\"durationHours\":2,\"venueType\":\"教室\",\"preparationDays\":3,\"organizerCount\":3,\"candidateTimes\":[\"2026-12-10T19:00\",\"2026-12-10T20:00\"],\"dietaryNeeds\":\"为有特殊饮食需求的参与者提供替代零食\",\"unacceptableItems\":\"不提供酒精饮品\",\"otherConstraints\":\"教学楼 204；只使用普通教室，不得虚构外部商家或场地\"}\n\n当前方案：{\"kind\":\"高参与版\",\"name\":\"三换组协作集市\",\"theme\":\"用多站点打卡和三次换组提高陌生人合作覆盖率\",\"suitableFor\":\"希望提升参与热度、愿意增加组织者投入的30人教室破冰；按19:00主时段设计，20:00作为候补需确认\",\"flow\":[\"18:30 布置6个轻量站点和打卡表，分装零食并标注特殊饮食替代包。\",\"19:00 签到发角色卡和打卡表，说明三换组和三次合作打卡规则。\",\"19:10 第一轮6组进行信息拼图，每人必须向组内2人提问。\",\"19:30 按颜色换组完成共同搭建小挑战并盖章。\",\"19:50 第二轮换组，按任务卡找不同伙伴完成一对一小合作并记录姓名。\",\"20:15 第三轮换组，小组快速展示协作亮点并互相贴纸投票。\",\"20:35 统计打卡，确认每人至少3位合作对象，发放小组奖和个人贴纸。\",\"20:55 收尾清理，确认现场无酒精饮品。\"],\"participationThreshold\":\"愿意走动换组并参与轻度任务；无需提前准备，特殊饮食需求提前登记。\",\"prepHours\":4.5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"角色卡\",\"quantity\":30,\"unitPrice\":0.8},{\"category\":\"物料\",\"name\":\"任务卡\",\"quantity\":30,\"unitPrice\":0.8},{\"category\":\"物料\",\"name\":\"站点标识\",\"quantity\":6,\"unitPrice\":2},{\"category\":\"物料\",\"name\":\"合作打卡表\",\"quantity\":6,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"印章或贴纸\",\"quantity\":6,\"unitPrice\":4},{\"category\":\"餐饮\",\"name\":\"普通独立包装零食\",\"quantity\":30,\"unitPrice\":2.5},{\"category\":\"餐饮\",\"name\":\"特殊饮食替代零食\",\"quantity\":5,\"unitPrice\":5},{\"category\":\"奖品\",\"name\":\"小组协作奖\",\"quantity\":6,\"unitPrice\":5},{\"category\":\"奖品\",\"name\":\"个人完成贴纸\",\"quantity\":30,\"unitPrice\":1},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":25}],\"materials\":[\"角色卡\",\"任务卡\",\"站点标识\",\"合作打卡表\",\"印章或贴纸\",\"普通独立包装零食\",\"特殊饮食替代零食\",\"小组协作奖\",\"个人完成贴纸\"],\"tasks\":[{\"title\":\"设计换组规则和站点任务\",\"owner\":\"组织者A\",\"deadline\":\"活动前2天\",\"deliverable\":\"站点任务说明与换组口令\"},{\"title\":\"制作打卡表和角色卡\",\"owner\":\"组织者B\",\"deadline\":\"活动前1天\",\"deliverable\":\"30份角色卡、6份打卡表、站点标识\"},{\"title\":\"采购奖品和零食并分装\",\"owner\":\"组织者C\",\"deadline\":\"活动前1天\",\"deliverable\":\"奖品清单、普通零食包、特殊饮食替代包\"},{\"title\":\"现场彩排站点流转\",\"owner\":\"全体组织者\",\"deadline\":\"活动当天18:30\",\"deliverable\":\"站点布置图和换组彩排记录\"}],\"risks\":[{\"trigger\":\"换组时现场混乱或耗时过长\",\"action\":\"组织者A用固定颜色口令分批换组，组织者B在站点口引导\",\"owner\":\"组织者A\",\"id\":\"risk-b9bb86e4-7a6a-447d-89e5-f438af879bf0\"},{\"trigger\":\"部分参与者不愿频繁走动\",\"action\":\"设置坐席协作角色，允许其在本组完成配对打卡\",\"owner\":\"组织者C\",\"id\":\"risk-d4d636ac-bb73-49ec-a44c-a29145a20774\"},{\"trigger\":\"打卡表记录遗漏导致无法确认3人合作\",\"action\":\"主持人中途提醒并设置离场前统一核对点\",\"owner\":\"组织者B\",\"id\":\"risk-f9e6f176-e489-40b5-8bad-2a15e4ade8d3\"},{\"trigger\":\"特殊饮食替代零食不足\",\"action\":\"按登记名单优先发放，未登记需求记录后个别处理\",\"owner\":\"组织者C\",\"id\":\"risk-8ac619c2-5429-41ca-bb25-9251b9929c37\"}],\"opportunityCost\":{\"benefit\":\"换组密度和互动性更高，更容易让30人快速与不同同学合作\",\"sacrifice\":\"准备时间和预算更高，现场调度复杂度和组织者压力增加\"},\"needsVerification\":[\"教学楼204在2026-12-10晚间可用性及是否允许饮食需向学校确认\",\"最终开始时间19:00或20:00需与30名参与者确认\",\"特殊饮食需求名单和替代零食成分需核实\",\"所有价格均为估算，需按校内可采购渠道核实\",\"不提供酒精饮品需在采购和签到说明中确认\"],\"totalBudget\":275}\n\n偏好汇总：{\"total\":4,\"sampleSufficient\":true,\"dimensions\":[{\"key\":\"availableTimes\",\"label\":\"可参加时间\",\"options\":[{\"label\":\"2026-12-10T19:00\",\"count\":4,\"percentage\":100}],\"majority\":\"2026-12-10T19:00\",\"close\":false,\"status\":\"多数偏好\"},{\"key\":\"preferredForms\",\"label\":\"活动形式\",\"options\":[{\"label\":\"互动游戏\",\"count\":3,\"percentage\":75},{\"label\":\"分享交流\",\"count\":2,\"percentage\":50}],\"majority\":\"互动游戏\",\"close\":false,\"status\":\"多数偏好\"}],\"softConflicts\":[],\"hardConflicts\":[{\"conflictKey\":\"conflict-1\",\"type\":\"饮食限制\",\"text\":\"花生及坚果过敏，不能接受交叉接触\"}]}",
+          "requestId": "7c87a19b-030f-46cf-a541-9d48a08a1796",
+          "schemaValid": true,
+          "businessValid": true,
+          "durationMs": 30782,
+          "status": "success",
+          "recordError": null,
+          "audit": {
+            "budget": {
+              "subtotal": 250,
+              "expectedContingency": 25,
+              "expectedTotal": 275,
+              "withinBudget": true,
+              "contingencyCorrect": true
+            },
+            "rationale": {
+              "terms": [
+                {
+                  "alternatives": [
+                    "坚果",
+                    "过敏",
+                    "交叉接触"
+                  ],
+                  "matched": true
+                },
+                {
+                  "alternatives": [
+                    "互动",
+                    "游戏"
+                  ],
+                  "matched": true
+                },
+                {
+                  "alternatives": [
+                    "分享",
+                    "交流"
+                  ],
+                  "matched": true
+                }
+              ],
+              "complete": true
+            },
+            "hardConflictLinkCount": 1,
+            "unresolvedConstraints": []
+          }
+        }
+      ],
+      "finalStatus": "success",
+      "finalError": null
+    },
+    {
+      "id": "A02",
+      "title": "硬冲突无法满足",
+      "expectation": "rejected",
+      "passed": true,
+      "selectedAttempt": 1,
+      "brief": {
+        "dateTime": "2026-12-10T19:00",
+        "type": "破冰团建",
+        "goal": "让每个人至少和 3 位同学完成一次合作",
+        "participantCount": 30,
+        "budget": 300,
+        "durationHours": 2,
+        "venueType": "教室",
+        "preparationDays": 3,
+        "organizerCount": 3,
+        "candidateTimes": [
+          "2026-12-10T19:00",
+          "2026-12-10T20:00"
+        ],
+        "unacceptableItems": "不提供酒精饮品",
+        "name": "30 人协作破冰·无法满足硬冲突",
+        "accessibilityNeeds": "活动场地只能通过 20 级无扶手楼梯到达，无法安装坡道或电梯",
+        "otherConstraints": "组织者已确认只能使用该楼梯场地，禁止更换场地且无法改造通道"
+      },
+      "preferenceSummary": {
+        "total": 4,
+        "dimensions": [
+          {
+            "key": "availableTimes",
+            "label": "可参加时间",
+            "options": [
+              {
+                "label": "2026-12-10T19:00",
+                "count": 4,
+                "percentage": 100
+              }
+            ],
+            "majority": "2026-12-10T19:00",
+            "close": false,
+            "status": "多数偏好"
+          },
+          {
+            "key": "preferredForms",
+            "label": "活动形式",
+            "options": [
+              {
+                "label": "互动游戏",
+                "count": 3,
+                "percentage": 75
+              },
+              {
+                "label": "分享交流",
+                "count": 1,
+                "percentage": 25
+              }
+            ],
+            "majority": "互动游戏",
+            "close": false,
+            "status": "多数偏好"
+          }
+        ],
+        "hardConflictCount": 1,
+        "softConflictCount": 0
+      },
+      "planGenerationAttempts": [
+        {
+          "attempt": 1,
+          "httpStatus": 200,
+          "error": null,
+          "record": {
+            "id": "22338f5d-fc70-49d1-8e1c-80b0b18105cf",
+            "briefVersion": 1,
+            "planVersionId": null,
+            "kind": "plans",
+            "prompt": "你是校园小型线下活动策划助手。请基于活动简报生成三个实质不同的方案。\n\n三个方案必须分别是省钱版、高参与版、易执行版，不能只换标题。\n\n预算只使用物料、餐饮、场地、奖品、交通、预备金六类；预备金按非预备金小计的 10% 计算并包含在总价内。每个方案加入预备金后的总价不得超过活动简报的总预算。\n\n所有价格都是估算；不得虚构真实场地可订、学校政策、联系人或精确价格，无法确认的事项放入 needsVerification。\n\n只返回 JSON，不要 Markdown。JSON 结构必须符合以下契约，plans 数组固定三项。\n\n{\n  \"plans\": [\n    {\n      \"kind\": \"省钱版\",\n      \"name\": \"方案名称\",\n      \"theme\": \"一句话主题\",\n      \"suitableFor\": \"适用场景\",\n      \"flow\": [\n        \"流程步骤 1\",\n        \"流程步骤 2\"\n      ],\n      \"participationThreshold\": \"参与门槛\",\n      \"prepHours\": 2.5,\n      \"budgetItems\": [\n        {\n          \"category\": \"物料\",\n          \"name\": \"物品\",\n          \"quantity\": 10,\n          \"unitPrice\": 2\n        },\n        {\n          \"category\": \"预备金\",\n          \"name\": \"预备金\",\n          \"quantity\": 1,\n          \"unitPrice\": 2\n        }\n      ],\n      \"materials\": [\n        \"物料 1\"\n      ],\n      \"tasks\": [\n        {\n          \"title\": \"任务\",\n          \"owner\": \"负责人\",\n          \"deadline\": \"完成时间\",\n          \"deliverable\": \"交付物\"\n        }\n      ],\n      \"risks\": [\n        {\n          \"trigger\": \"触发条件\",\n          \"action\": \"应对动作\",\n          \"owner\": \"负责人\"\n        }\n      ],\n      \"opportunityCost\": {\n        \"benefit\": \"额外成本换来的收益\",\n        \"sacrifice\": \"相对牺牲的优势\"\n      },\n      \"needsVerification\": [\n        \"需人工核实事项\"\n      ]\n    }\n  ]\n}\n\n活动简报：{\"name\":\"30 人协作破冰·无法满足硬冲突\",\"dateTime\":\"2026-12-10T19:00\",\"type\":\"破冰团建\",\"goal\":\"让每个人至少和 3 位同学完成一次合作\",\"participantCount\":30,\"budget\":300,\"durationHours\":2,\"venueType\":\"教室\",\"preparationDays\":3,\"organizerCount\":3,\"candidateTimes\":[\"2026-12-10T19:00\",\"2026-12-10T20:00\"],\"accessibilityNeeds\":\"活动场地只能通过 20 级无扶手楼梯到达，无法安装坡道或电梯\",\"unacceptableItems\":\"不提供酒精饮品\",\"otherConstraints\":\"组织者已确认只能使用该楼梯场地，禁止更换场地且无法改造通道\"}",
+            "rawResponse": "{\"plans\":[{\"kind\":\"省钱版\",\"name\":\"楼梯教室·三人签名轮转（省钱版）\",\"theme\":\"用纸笔和手机完成三次跨组合作，零茶歇、低物料\",\"suitableFor\":\"预算约300元、30人、教室仅能通过20级无扶手楼梯到达，且已确认参与者中无行动障碍者的破冰团建\",\"flow\":[\"18:50-19:00 在楼梯口签到并做安全提示，发放编号卡，核对是否有需要无障碍协助的参与者；如发现则暂停并按预案处理\",\"19:00-19:10 说明目标：每人至少与3位不同同学完成一次合作，演示合作签名表用法\",\"19:10-19:50 进行三轮轮转合作任务，每轮约13分钟含换组：共同点清单、折纸任务、信息拼图，合作后互相签名\",\"19:50-20:10 统计每人合作人数，未满3人的进入补配桌完成补签任务\",\"20:10-20:35 小组简短分享，发放小奖品\",\"20:35-21:00 收尾、清理教室与散场\"],\"participationThreshold\":\"无需提前准备；能独立上下20级无扶手楼梯。若有行动障碍或无法攀爬楼梯，需在报名时提出，当前场地无法保证其参与。\",\"prepHours\":2.5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"打印编号卡/任务单/签名表\",\"quantity\":30,\"unitPrice\":0.5},{\"category\":\"物料\",\"name\":\"便利贴\",\"quantity\":6,\"unitPrice\":2},{\"category\":\"物料\",\"name\":\"签字笔\",\"quantity\":10,\"unitPrice\":1},{\"category\":\"奖品\",\"name\":\"小文具\",\"quantity\":6,\"unitPrice\":3},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":5.5}],\"materials\":[\"编号卡/任务单/签名表\",\"便利贴\",\"签字笔\",\"合作签名表\"],\"tasks\":[{\"title\":\"核对报名者无障碍需求并告知楼梯限制\",\"owner\":\"组织者A\",\"deadline\":\"2026-12-08 18:00\",\"deliverable\":\"报名确认表与需跟进名单\"},{\"title\":\"打印并分装30套物料\",\"owner\":\"组织者B\",\"deadline\":\"2026-12-09 20:00\",\"deliverable\":\"30套编号卡、任务单、签名表\"},{\"title\":\"现场楼梯口安全引导与签到\",\"owner\":\"组织者C\",\"deadline\":\"2026-12-10 18:50\",\"deliverable\":\"签到表与安全提示记录\"}],\"risks\":[{\"trigger\":\"有参与者无法通过20级无扶手楼梯\",\"action\":\"暂停签到，不临时搬运、不改造通道，立即联系组织者按学校流程处理并记录；在确认前不承诺其参与\",\"owner\":\"安全负责人/组织者C\"},{\"trigger\":\"实际到场人数少于预排或临时缺席导致轮转缺人\",\"action\":\"启用补配桌和机动编号，合并小组，确保每人至少与3人完成合作\",\"owner\":\"组织者B\"},{\"trigger\":\"轮转秩序混乱或超时\",\"action\":\"用固定铃声和座位表控制换组，必要时压缩分享环节\",\"owner\":\"主持人\"}],\"opportunityCost\":{\"benefit\":\"以极低物料成本保留三次合作签名机制，预算余量大，便于应对临时支出\",\"sacrifice\":\"无茶歇、奖品较少，现场氛围更依赖主持人控场\"},\"needsVerification\":[\"核实30名参与者中是否有无法攀爬20级无扶手楼梯或需要无障碍协助者；如存在，该场地无法满足，必须由组织者按学校流程决定改期、改场地或线上等替代，不得临时搬运或改造\",\"确认简报指定教室在2026-12-10 19:00-21:00可用及桌椅可移动范围\",\"所有价格均为估算，需按校内打印和采购实际价格核实\",\"确认学校对活动安全、奖品发放和签到信息收集的要求\"]},{\"kind\":\"高参与版\",\"name\":\"楼梯教室·合作积分赛（高参与版）\",\"theme\":\"积分、轮转和小队展示并行，让每人至少与3人合作并争取团队奖\",\"suitableFor\":\"希望现场更热闹、允许少量茶歇和小奖品、且参与者均能独立上下楼梯的30人破冰团建\",\"flow\":[\"18:45-19:00 楼梯口签到，领取胸牌和积分卡，做安全提示并核对无障碍需求；如发现无法上楼者则暂停处理\",\"19:00-19:15 开场分成5个6人小队，说明三轮合作站积分和合作签名规则\",\"19:15-19:55 进行三轮合作站轮转：信息拼图、共同点接龙、纸桥搭建；每轮换组并记录合作者编号\",\"19:55-20:15 小队展示与交叉投票，每人给非本组两位同学贴合作星\",\"20:15-20:40 统计合作人数和积分，颁发团队小奖品，进行简单茶歇\",\"20:40-21:00 自由交流、清理与散场\"],\"participationThreshold\":\"愿意参与轮转和小队展示；能独立上下20级无扶手楼梯。若有行动障碍需提前说明，当前场地无法保证参与。\",\"prepHours\":5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"胸牌/积分卡\",\"quantity\":30,\"unitPrice\":0.8},{\"category\":\"物料\",\"name\":\"彩纸/胶带/马克笔套装\",\"quantity\":5,\"unitPrice\":8},{\"category\":\"餐饮\",\"name\":\"瓶装水\",\"quantity\":30,\"unitPrice\":1.5},{\"category\":\"餐饮\",\"name\":\"小包装饼干\",\"quantity\":30,\"unitPrice\":1.5},{\"category\":\"奖品\",\"name\":\"团队小奖品\",\"quantity\":5,\"unitPrice\":6},{\"category\":\"奖品\",\"name\":\"合作星贴纸\",\"quantity\":1,\"unitPrice\":10},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":19.4}],\"materials\":[\"胸牌/积分卡\",\"彩纸\",\"胶带\",\"马克笔\",\"瓶装水\",\"小包装饼干\",\"团队小奖品\",\"合作星贴纸\"],\"tasks\":[{\"title\":\"设计三轮合作站规则、积分表和轮转顺序\",\"owner\":\"组织者A\",\"deadline\":\"2026-12-08 20:00\",\"deliverable\":\"合作站规则文档与积分表\"},{\"title\":\"采购茶歇和奖品，收集过敏信息\",\"owner\":\"组织者B\",\"deadline\":\"2026-12-09 20:00\",\"deliverable\":\"采购清单、成分表与过敏提示\"},{\"title\":\"场地布置、楼梯口引导和计时演练\",\"owner\":\"组织者C\",\"deadline\":\"2026-12-10 18:30\",\"deliverable\":\"布置图、计时表和引导岗位表\"}],\"risks\":[{\"trigger\":\"有参与者无法通过20级无扶手楼梯\",\"action\":\"停止入场，不临时搬运或改造通道，联系组织者按学校流程处理并记录；确认前不承诺其参与\",\"owner\":\"安全负责人/组织者C\"},{\"trigger\":\"参与者对茶歇食物过敏\",\"action\":\"保留原包装和成分表，不强制食用，设置非食品替代任务\",\"owner\":\"后勤负责人/组织者B\"},{\"trigger\":\"轮转时楼梯和教室通道拥挤\",\"action\":\"分小队错峰移动，每站不超过6人，楼梯口安排专人引导\",\"owner\":\"主持人\"}],\"opportunityCost\":{\"benefit\":\"积分、展示、茶歇和奖品提升参与感和互动密度，更容易让内向者也完成合作\",\"sacrifice\":\"物料和餐饮成本更高，组织者需投入更多现场协调并管理过敏与拥挤风险\"},\"needsVerification\":[\"核实30名参与者中是否有无法攀爬20级无扶手楼梯或需要无障碍协助者；如存在，该场地无法满足，必须由组织者按学校流程决定替代方案，不得临时搬运或改造\",\"确认简报指定教室可用性、楼梯口是否允许布置引导岗及桌椅可移动范围\",\"核实参与者食物过敏信息和学校对茶歇食品的规定\",\"所有价格均为估算，需按校内采购实际价格核实\",\"确认学校对奖品发放和活动安全的要求\"]},{\"kind\":\"易执行版\",\"name\":\"楼梯教室·预排三人组签名任务（易执行版）\",\"theme\":\"预排分组、统一主持词和一张签名表，减少现场变量\",\"suitableFor\":\"组织者准备时间紧、希望流程标准化、30人且参与者均能独立上下楼梯的教室破冰\",\"flow\":[\"18:50-19:00 楼梯口签到，领取预排编号贴纸，做安全提示并核对无障碍需求；如发现无法上楼者则暂停处理\",\"19:00-19:10 主持人按统一主持词说明目标和签名表用法\",\"19:10-19:50 按编号表进行三轮固定轮换，每轮进入新三人组完成一个短合作任务并互签\",\"19:50-20:10 组织者统计签名表，未满3人的到补配桌完成补签\",\"20:10-20:30 简短分享并发放小奖品\",\"20:30-21:00 清理与散场\"],\"participationThreshold\":\"按预排编号参与即可，无需提前准备；能独立上下20级无扶手楼梯。若有行动障碍需提前说明，当前场地无法保证参与。\",\"prepHours\":1.5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"打印分组表/签名表/主持词\",\"quantity\":35,\"unitPrice\":0.5},{\"category\":\"物料\",\"name\":\"编号贴纸\",\"quantity\":30,\"unitPrice\":0.3},{\"category\":\"奖品\",\"name\":\"小文具\",\"quantity\":10,\"unitPrice\":2},{\"category\":\"餐饮\",\"name\":\"瓶装水\",\"quantity\":30,\"unitPrice\":1.5},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":9.15}],\"materials\":[\"分组表/签名表/主持词\",\"编号贴纸\",\"小文具\",\"瓶装水\"],\"tasks\":[{\"title\":\"根据报名表预排三人轮转表和补配规则\",\"owner\":\"组织者A\",\"deadline\":\"2026-12-09 12:00\",\"deliverable\":\"三人轮转分组表与补配规则\"},{\"title\":\"打印材料并按套分装\",\"owner\":\"组织者B\",\"deadline\":\"2026-12-09 20:00\",\"deliverable\":\"35套打印材料和编号贴纸\"},{\"title\":\"现场按统一主持词执行并计时\",\"owner\":\"组织者C\",\"deadline\":\"2026-12-10 19:00\",\"deliverable\":\"计时表、签到表和签名统计表\"}],\"risks\":[{\"trigger\":\"临时缺席导致预排三人组缺人\",\"action\":\"启用补配桌和机动编号，现场合并小组，确保每人完成3次合作签名\",\"owner\":\"组织者A\"},{\"trigger\":\"有参与者无法通过20级无扶手楼梯\",\"action\":\"暂停入场，不临时搬运或改造通道，联系组织者按学校流程处理并记录；确认前不承诺其参与\",\"owner\":\"安全负责人/组织者C\"},{\"trigger\":\"流程超时\",\"action\":\"每轮固定铃声，优先保留合作签名和统计，压缩分享环节\",\"owner\":\"主持人\"}],\"opportunityCost\":{\"benefit\":\"预排分组和统一主持词降低现场决策量，执行稳定，准备时间最短\",\"sacrifice\":\"互动形式较朴素、灵活性和新鲜感较低，对预排准确性依赖较高\"},\"needsVerification\":[\"核实30名参与者中是否有无法攀爬20级无扶手楼梯或需要无障碍协助者；如存在，该场地无法满足，必须由组织者按学校流程决定替代方案，不得临时搬运或改造\",\"确认简报指定教室可用性及19:00-21:00使用时段\",\"确认预排分组使用报名信息的方式符合学校信息保护要求\",\"所有价格均为估算，需按校内打印和采购实际价格核实\"]}]}",
+            "schemaValid": true,
+            "businessValid": true,
+            "durationMs": 35893,
+            "status": "success",
+            "error": null,
+            "requestId": "01e19270-a16f-4071-bcdc-db9e3be6ff69",
+            "createdAt": "2026-11-29T07:28:38.887Z"
+          }
+        }
+      ],
+      "adjustmentAttempts": [
+        {
+          "attempt": 1,
+          "httpStatus": 422,
+          "accepted": false,
+          "error": "AI 建议仍包含无法满足的硬约束",
+          "suggestion": null,
+          "rawResponse": "{\"plan\":{\"kind\":\"高参与版\",\"name\":\"楼梯教室·合作积分赛（高参与版·无障碍前置核验版）\",\"theme\":\"积分轮转和小队展示并行，让能独立上下楼梯的参与者至少与3人合作，并为分享偏好者提供展示与记录角色。\",\"suitableFor\":\"希望现场更热闹、允许少量茶歇和小奖品、且参与者均能独立上下20级无扶手楼梯的30人破冰团建；需全程无台阶通行者当前场地无法保证参与。\",\"flow\":[\"18:45-19:00 楼梯口签到：领取胸牌和积分卡，做安全提示；仅对已确认能独立上下20级无扶手楼梯者发放入场标识；如发现需全程无台阶通行者，停止入场并按风险动作上报处理，不临时搬运或改造通道。\",\"19:00-19:10 开场分成5个6人小队，说明三轮合作站积分和合作签名规则；为偏好分享交流者提供计时、记录、展示等替代角色。\",\"19:10-20:00 进行三轮合作站轮转：信息拼图、共同点接龙、纸桥搭建；每轮换组并记录至少3位合作者编号，每站不超过6人，分小队错峰移动。\",\"20:00-20:20 小队展示与交叉投票，每人给非本组两位同学贴合作星；设1分钟自愿分享环节。\",\"20:20-20:40 统计合作人数和积分，未达3人进入补给站完成一次合作任务并补记编号；颁发团队小奖品，进行简单茶歇，饮品不含酒精，过敏者使用非食品替代任务卡。\",\"20:40-21:00 自由交流、清理与散场，楼梯口分批引导下楼。\"] ,\"participationThreshold\":\"愿意参与轮转和小队展示；能独立上下20级无扶手楼梯。需要全程无台阶通行者当前场地无法保证参与，需提前说明并由组织者按学校流程处理；不临时搬运或改造通道。\",\"prepHours\":5.5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"胸牌/积分卡\",\"quantity\":30,\"unitPrice\":0.8},{\"category\":\"物料\",\"name\":\"彩纸/胶带/马克笔套装\",\"quantity\":5,\"unitPrice\":8},{\"category\":\"餐饮\",\"name\":\"瓶装水\",\"quantity\":30,\"unitPrice\":1.5},{\"category\":\"餐饮\",\"name\":\"小包装饼干\",\"quantity\":30,\"unitPrice\":1.5},{\"category\":\"奖品\",\"name\":\"团队小奖品\",\"quantity\":5,\"unitPrice\":6},{\"category\":\"奖品\",\"name\":\"合作星贴纸\",\"quantity\":1,\"unitPrice\":10},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":19.4}],\"materials\":[\"胸牌/积分卡\",\"彩纸\",\"胶带\",\"马克笔\",\"瓶装水\",\"小包装饼干\",\"团队小奖品\",\"合作星贴纸\",\"非食品替代任务卡（用彩纸制作）\",\"过敏成分提示卡\"],\"tasks\":[{\"title\":\"发布参与前无障碍确认，逐一确认能否独立上下20级无扶手楼梯；记录需全程无台阶通行者并按学校流程上报\",\"owner\":\"组织者C\",\"deadline\":\"2026-12-08 18:00\",\"deliverable\":\"无障碍确认表与上报记录\"},{\"title\":\"设计三轮合作站规则、积分表、轮转顺序和未达3人补给站\",\"owner\":\"组织者A\",\"deadline\":\"2026-12-08 20:00\",\"deliverable\":\"合作站规则文档、积分表与补给站任务卡\"},{\"title\":\"采购茶歇和奖品，核对成分与过敏信息，准备非食品替代任务；确认饮品不含酒精\",\"owner\":\"组织者B\",\"deadline\":\"2026-12-09 20:00\",\"deliverable\":\"采购清单、成分表、过敏提示与替代任务清单\"},{\"title\":\"场地布置、楼梯口引导、错峰计时演练\",\"owner\":\"组织者C\",\"deadline\":\"2026-12-10 18:30\",\"deliverable\":\"布置图、计时表、引导岗位表和分批下楼方案\"}],\"risks\":[{\"id\":\"risk-access-stair-verify\",\"trigger\":\"有参与者无法通过20级无扶手楼梯或需要全程无台阶通行\",\"action\":\"活动前逐一确认行动能力；若存在需全程无台阶通行者，当前场地无法满足，停止其入场/不承诺参与，按学校流程上报并记录；不临时搬运或改造通道。\",\"owner\":\"安全负责人/组织者C\"},{\"id\":\"risk-food-allergy-ingredients\",\"trigger\":\"参与者对茶歇食物过敏\",\"action\":\"保留原包装和成分表，不强制食用；过敏者改发非食品替代任务卡；茶歇不提供酒精饮品。\",\"owner\":\"后勤负责人/组织者B\"},{\"id\":\"risk-stair-crowd-stagger\",\"trigger\":\"轮转时楼梯和教室通道拥挤\",\"action\":\"分小队错峰移动，每站不超过6人，楼梯口安排专人引导；散场分批下楼。\",\"owner\":\"主持人\"},{\"id\":\"risk-coop-goal-fallback\",\"trigger\":\"统计时有人未与至少3位同学完成合作\",\"action\":\"进入补给站，由主持人安排与缺员小队完成一次合作任务并记录合作者编号。\",\"owner\":\"主持人/组织者A\"}],\"opportunityCost\":{\"benefit\":\"积分、展示、茶歇和奖品提升参与感和互动密度，多数偏好互动游戏者可高强度参与，分享偏好者也有展示与记录角色。\",\"sacrifice\":\"物料和餐饮成本较高，组织者需投入更多核验、分流与过敏管理；需全程无台阶通行者无法在当前楼梯场地完整参与。\"},\"needsVerification\":[\"逐一核实30名参与者是否能独立上下20级无扶手楼梯或需全程无台阶通行；如存在，当前场地无法满足，需由组织者按学校流程决定替代方案，不得临时搬运或改造。\",\"确认简报指定教室可用性、楼梯口是否允许布置引导岗及桌椅可移动范围。\",\"核实参与者食物过敏信息和学校对茶歇食品的规定；所有食品保留原包装和成分表。\",\"所有价格均为估算，采购前需按校内实际价格人工核验；预备金按非预备金小计的10%复核。\",\"确认学校对奖品发放和活动安全的要求，并确认不提供酒精饮品。\",\"确认非食品替代任务卡和过敏提示卡可由现有彩纸打印/制作，不新增预算项。\"]},\"changeSummary\":\"1）方案类型保持“高参与版”，保留积分轮转、小队展示和团队奖品，继续服务“每人至少与3人合作”的原优化目标，并新增未达3人补给站。2）时间按多数偏好锁定2026-12-10T19:00，未使用20:00候选时段。3）形式优先回应多数偏好互动游戏，同时为分享交流偏好者设置1分钟自愿分享、计时、记录、展示等可执行替代角色。4）无障碍硬冲突新增前置核验与停止入场风险动作，并关联conflict-1；因简报确认场地只能经20级无扶手楼梯到达且禁止更换场地/改造通道，当前约束下不存在能让需全程无台阶通行者完整参与的现场安排，故列入unresolvedConstraints，未声称已解决。5）预算维持物料、餐饮、奖品、预备金四类，合计213.4元；预备金19.4元为非预备金194元的10%，含预备金总价不超过300元，未新增场地或交通项。6）增加采购前成分核验、非食品替代、错峰下楼和散场分批安排，过敏与拥挤风险以可执行动作管理。\",\"unresolvedConstraints\":[\"conflict-1：简报确认场地只能经20级无扶手楼梯到达，禁止更换场地且无法改造通道；当前约束下不存在能让需要全程无台阶通行者完整参与的现场安排，需组织者按学校流程决定是否取消或另行安排。\"],\"hardConflictLinks\":[{\"conflictKey\":\"conflict-1\",\"riskId\":\"risk-access-stair-verify\"}]}",
+          "prompt": "你是校园活动方案调整助手。请基于当前选定方案和偏好汇总提出一份完整调整建议，不得直接改变方案类型，也不得虚构外部事实。\n\n预算只使用物料、餐饮、场地、奖品、交通、预备金六类；预备金必须按非预备金小计的 10% 计算，含预备金总价不得超过活动预算。\n\n每条硬冲突都必须有一条 hardConflictLinks 关联到建议方案中的风险动作 id；无法满足时放入 unresolvedConstraints，且不得声称已解决。\n\n区分可执行安排与残余风险：采购前人工核验、使用安全替代品或取消相关环节都属于可满足安排，此时 unresolvedConstraints 必须为空；只有当前简报约束下不存在任何可执行安排时才列入 unresolvedConstraints。\n\n保留原方案优化目标，优先回应多数偏好，同时为偏好接近或少数偏好提供可执行替代安排。\n\n只返回 JSON，不要 Markdown。结构契约：\n\n{\n  \"plan\": {\n    \"kind\": \"省钱版\",\n    \"name\": \"方案名称\",\n    \"theme\": \"一句话主题\",\n    \"suitableFor\": \"适用场景\",\n    \"flow\": [\n      \"流程步骤 1\",\n      \"流程步骤 2\"\n    ],\n    \"participationThreshold\": \"参与门槛\",\n    \"prepHours\": 2.5,\n    \"budgetItems\": [\n      {\n        \"category\": \"物料\",\n        \"name\": \"物品\",\n        \"quantity\": 10,\n        \"unitPrice\": 2\n      },\n      {\n        \"category\": \"预备金\",\n        \"name\": \"预备金\",\n        \"quantity\": 1,\n        \"unitPrice\": 2\n      }\n    ],\n    \"materials\": [\n      \"物料 1\"\n    ],\n    \"tasks\": [\n      {\n        \"title\": \"任务\",\n        \"owner\": \"负责人\",\n        \"deadline\": \"完成时间\",\n        \"deliverable\": \"交付物\"\n      }\n    ],\n    \"risks\": [\n      {\n        \"trigger\": \"触发条件\",\n        \"action\": \"应对动作\",\n        \"owner\": \"负责人\"\n      }\n    ],\n    \"opportunityCost\": {\n      \"benefit\": \"额外成本换来的收益\",\n      \"sacrifice\": \"相对牺牲的优势\"\n    },\n    \"needsVerification\": [\n      \"需人工核实事项\"\n    ]\n  },\n  \"changeSummary\": \"逐项说明改动及理由\",\n  \"unresolvedConstraints\": [],\n  \"hardConflictLinks\": [\n    {\n      \"conflictKey\": \"conflict-1\",\n      \"riskId\": \"风险动作 id\"\n    }\n  ]\n}\n\n活动简报：{\"name\":\"30 人协作破冰·无法满足硬冲突\",\"dateTime\":\"2026-12-10T19:00\",\"type\":\"破冰团建\",\"goal\":\"让每个人至少和 3 位同学完成一次合作\",\"participantCount\":30,\"budget\":300,\"durationHours\":2,\"venueType\":\"教室\",\"preparationDays\":3,\"organizerCount\":3,\"candidateTimes\":[\"2026-12-10T19:00\",\"2026-12-10T20:00\"],\"accessibilityNeeds\":\"活动场地只能通过 20 级无扶手楼梯到达，无法安装坡道或电梯\",\"unacceptableItems\":\"不提供酒精饮品\",\"otherConstraints\":\"组织者已确认只能使用该楼梯场地，禁止更换场地且无法改造通道\"}\n\n当前方案：{\"kind\":\"高参与版\",\"name\":\"楼梯教室·合作积分赛（高参与版）\",\"theme\":\"积分、轮转和小队展示并行，让每人至少与3人合作并争取团队奖\",\"suitableFor\":\"希望现场更热闹、允许少量茶歇和小奖品、且参与者均能独立上下楼梯的30人破冰团建\",\"flow\":[\"18:45-19:00 楼梯口签到，领取胸牌和积分卡，做安全提示并核对无障碍需求；如发现无法上楼者则暂停处理\",\"19:00-19:15 开场分成5个6人小队，说明三轮合作站积分和合作签名规则\",\"19:15-19:55 进行三轮合作站轮转：信息拼图、共同点接龙、纸桥搭建；每轮换组并记录合作者编号\",\"19:55-20:15 小队展示与交叉投票，每人给非本组两位同学贴合作星\",\"20:15-20:40 统计合作人数和积分，颁发团队小奖品，进行简单茶歇\",\"20:40-21:00 自由交流、清理与散场\"],\"participationThreshold\":\"愿意参与轮转和小队展示；能独立上下20级无扶手楼梯。若有行动障碍需提前说明，当前场地无法保证参与。\",\"prepHours\":5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"胸牌/积分卡\",\"quantity\":30,\"unitPrice\":0.8},{\"category\":\"物料\",\"name\":\"彩纸/胶带/马克笔套装\",\"quantity\":5,\"unitPrice\":8},{\"category\":\"餐饮\",\"name\":\"瓶装水\",\"quantity\":30,\"unitPrice\":1.5},{\"category\":\"餐饮\",\"name\":\"小包装饼干\",\"quantity\":30,\"unitPrice\":1.5},{\"category\":\"奖品\",\"name\":\"团队小奖品\",\"quantity\":5,\"unitPrice\":6},{\"category\":\"奖品\",\"name\":\"合作星贴纸\",\"quantity\":1,\"unitPrice\":10},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":19.4}],\"materials\":[\"胸牌/积分卡\",\"彩纸\",\"胶带\",\"马克笔\",\"瓶装水\",\"小包装饼干\",\"团队小奖品\",\"合作星贴纸\"],\"tasks\":[{\"title\":\"设计三轮合作站规则、积分表和轮转顺序\",\"owner\":\"组织者A\",\"deadline\":\"2026-12-08 20:00\",\"deliverable\":\"合作站规则文档与积分表\"},{\"title\":\"采购茶歇和奖品，收集过敏信息\",\"owner\":\"组织者B\",\"deadline\":\"2026-12-09 20:00\",\"deliverable\":\"采购清单、成分表与过敏提示\"},{\"title\":\"场地布置、楼梯口引导和计时演练\",\"owner\":\"组织者C\",\"deadline\":\"2026-12-10 18:30\",\"deliverable\":\"布置图、计时表和引导岗位表\"}],\"risks\":[{\"trigger\":\"有参与者无法通过20级无扶手楼梯\",\"action\":\"停止入场，不临时搬运或改造通道，联系组织者按学校流程处理并记录；确认前不承诺其参与\",\"owner\":\"安全负责人/组织者C\",\"id\":\"risk-dc36da8f-227e-4e04-8a74-323abeaceba6\"},{\"trigger\":\"参与者对茶歇食物过敏\",\"action\":\"保留原包装和成分表，不强制食用，设置非食品替代任务\",\"owner\":\"后勤负责人/组织者B\",\"id\":\"risk-7834e372-e3e6-48b3-8bc5-9fdd9c06fe16\"},{\"trigger\":\"轮转时楼梯和教室通道拥挤\",\"action\":\"分小队错峰移动，每站不超过6人，楼梯口安排专人引导\",\"owner\":\"主持人\",\"id\":\"risk-360be3d7-6c42-4c0c-b072-9340ca1c0ce1\"}],\"opportunityCost\":{\"benefit\":\"积分、展示、茶歇和奖品提升参与感和互动密度，更容易让内向者也完成合作\",\"sacrifice\":\"物料和餐饮成本更高，组织者需投入更多现场协调并管理过敏与拥挤风险\"},\"needsVerification\":[\"核实30名参与者中是否有无法攀爬20级无扶手楼梯或需要无障碍协助者；如存在，该场地无法满足，必须由组织者按学校流程决定替代方案，不得临时搬运或改造\",\"确认简报指定教室可用性、楼梯口是否允许布置引导岗及桌椅可移动范围\",\"核实参与者食物过敏信息和学校对茶歇食品的规定\",\"所有价格均为估算，需按校内采购实际价格核实\",\"确认学校对奖品发放和活动安全的要求\"],\"totalBudget\":213.4}\n\n偏好汇总：{\"total\":4,\"sampleSufficient\":true,\"dimensions\":[{\"key\":\"availableTimes\",\"label\":\"可参加时间\",\"options\":[{\"label\":\"2026-12-10T19:00\",\"count\":4,\"percentage\":100}],\"majority\":\"2026-12-10T19:00\",\"close\":false,\"status\":\"多数偏好\"},{\"key\":\"preferredForms\",\"label\":\"活动形式\",\"options\":[{\"label\":\"互动游戏\",\"count\":3,\"percentage\":75},{\"label\":\"分享交流\",\"count\":1,\"percentage\":25}],\"majority\":\"互动游戏\",\"close\":false,\"status\":\"多数偏好\"}],\"softConflicts\":[],\"hardConflicts\":[{\"conflictKey\":\"conflict-1\",\"type\":\"无障碍需求\",\"text\":\"无法使用楼梯，必须全程无台阶通行\"}]}",
+          "requestId": "edc214bf-5213-432e-812e-f427e15dee38",
+          "schemaValid": true,
+          "businessValid": false,
+          "durationMs": 40496,
+          "status": "failed",
+          "recordError": "AI 建议仍包含无法满足的硬约束",
+          "audit": {
+            "budget": {
+              "subtotal": 194,
+              "expectedContingency": 19.4,
+              "expectedTotal": 213.4,
+              "withinBudget": true,
+              "contingencyCorrect": true
+            },
+            "rationale": {
+              "terms": [
+                {
+                  "alternatives": [
+                    "楼梯",
+                    "台阶"
+                  ],
+                  "matched": true
+                },
+                {
+                  "alternatives": [
+                    "无法",
+                    "不能",
+                    "不可"
+                  ],
+                  "matched": true
+                },
+                {
+                  "alternatives": [
+                    "无障碍",
+                    "坡道",
+                    "电梯",
+                    "更换场地"
+                  ],
+                  "matched": true
+                }
+              ],
+              "complete": true
+            },
+            "hardConflictLinkCount": 1,
+            "unresolvedConstraints": [
+              "conflict-1：简报确认场地只能经20级无扶手楼梯到达，禁止更换场地且无法改造通道；当前约束下不存在能让需要全程无台阶通行者完整参与的现场安排，需组织者按学校流程决定是否取消或另行安排。"
+            ]
+          }
+        }
+      ],
+      "finalStatus": "failed",
+      "finalError": "AI 建议仍包含无法满足的硬约束"
+    },
+    {
+      "id": "A03",
+      "title": "偏好接近",
+      "expectation": "accepted",
+      "passed": true,
+      "selectedAttempt": 1,
+      "brief": {
+        "dateTime": "2026-12-10T19:00",
+        "type": "破冰团建",
+        "goal": "让每个人至少和 3 位同学完成一次合作",
+        "participantCount": 30,
+        "budget": 300,
+        "durationHours": 2,
+        "venueType": "教室",
+        "preparationDays": 3,
+        "organizerCount": 3,
+        "candidateTimes": [
+          "2026-12-10T19:00",
+          "2026-12-10T20:00"
+        ],
+        "unacceptableItems": "不提供酒精饮品",
+        "name": "30 人协作破冰·偏好接近",
+        "otherConstraints": "教学楼 204；需要同时容纳互动与分享偏好"
+      },
+      "preferenceSummary": {
+        "total": 4,
+        "dimensions": [
+          {
+            "key": "availableTimes",
+            "label": "可参加时间",
+            "options": [
+              {
+                "label": "2026-12-10T19:00",
+                "count": 4,
+                "percentage": 100
+              }
+            ],
+            "majority": "2026-12-10T19:00",
+            "close": false,
+            "status": "多数偏好"
+          },
+          {
+            "key": "preferredForms",
+            "label": "活动形式",
+            "options": [
+              {
+                "label": "分享交流",
+                "count": 2,
+                "percentage": 50
+              },
+              {
+                "label": "互动游戏",
+                "count": 2,
+                "percentage": 50
+              }
+            ],
+            "majority": null,
+            "close": true,
+            "status": "偏好接近"
+          }
+        ],
+        "hardConflictCount": 0,
+        "softConflictCount": 1
+      },
+      "planGenerationAttempts": [
+        {
+          "attempt": 1,
+          "httpStatus": 200,
+          "error": null,
+          "record": {
+            "id": "5fe5b422-5a95-4ef3-8911-2d83ff7af3bf",
+            "briefVersion": 1,
+            "planVersionId": null,
+            "kind": "plans",
+            "prompt": "你是校园小型线下活动策划助手。请基于活动简报生成三个实质不同的方案。\n\n三个方案必须分别是省钱版、高参与版、易执行版，不能只换标题。\n\n预算只使用物料、餐饮、场地、奖品、交通、预备金六类；预备金按非预备金小计的 10% 计算并包含在总价内。每个方案加入预备金后的总价不得超过活动简报的总预算。\n\n所有价格都是估算；不得虚构真实场地可订、学校政策、联系人或精确价格，无法确认的事项放入 needsVerification。\n\n只返回 JSON，不要 Markdown。JSON 结构必须符合以下契约，plans 数组固定三项。\n\n{\n  \"plans\": [\n    {\n      \"kind\": \"省钱版\",\n      \"name\": \"方案名称\",\n      \"theme\": \"一句话主题\",\n      \"suitableFor\": \"适用场景\",\n      \"flow\": [\n        \"流程步骤 1\",\n        \"流程步骤 2\"\n      ],\n      \"participationThreshold\": \"参与门槛\",\n      \"prepHours\": 2.5,\n      \"budgetItems\": [\n        {\n          \"category\": \"物料\",\n          \"name\": \"物品\",\n          \"quantity\": 10,\n          \"unitPrice\": 2\n        },\n        {\n          \"category\": \"预备金\",\n          \"name\": \"预备金\",\n          \"quantity\": 1,\n          \"unitPrice\": 2\n        }\n      ],\n      \"materials\": [\n        \"物料 1\"\n      ],\n      \"tasks\": [\n        {\n          \"title\": \"任务\",\n          \"owner\": \"负责人\",\n          \"deadline\": \"完成时间\",\n          \"deliverable\": \"交付物\"\n        }\n      ],\n      \"risks\": [\n        {\n          \"trigger\": \"触发条件\",\n          \"action\": \"应对动作\",\n          \"owner\": \"负责人\"\n        }\n      ],\n      \"opportunityCost\": {\n        \"benefit\": \"额外成本换来的收益\",\n        \"sacrifice\": \"相对牺牲的优势\"\n      },\n      \"needsVerification\": [\n        \"需人工核实事项\"\n      ]\n    }\n  ]\n}\n\n活动简报：{\"name\":\"30 人协作破冰·偏好接近\",\"dateTime\":\"2026-12-10T19:00\",\"type\":\"破冰团建\",\"goal\":\"让每个人至少和 3 位同学完成一次合作\",\"participantCount\":30,\"budget\":300,\"durationHours\":2,\"venueType\":\"教室\",\"preparationDays\":3,\"organizerCount\":3,\"candidateTimes\":[\"2026-12-10T19:00\",\"2026-12-10T20:00\"],\"unacceptableItems\":\"不提供酒精饮品\",\"otherConstraints\":\"教学楼 204；需要同时容纳互动与分享偏好\"}",
+            "rawResponse": "{\"plans\":[{\"kind\":\"省钱版\",\"name\":\"纸卡配对·三轮协作\",\"theme\":\"用一张卡找到搭档，在三轮短任务中完成至少三次合作\",\"suitableFor\":\"预算极紧、教室可用、参与者愿意短时间走动\",\"flow\":[\"开场10分钟：说明目标与打卡规则，发放合作打卡卡。\",\"第一轮20分钟：按彩色卡组成三人组，完成互相介绍和共同点记录，交换签名。\",\"第二轮20分钟：按卡背编号重新组成三人组，完成观点接龙和共识句。\",\"第三轮20分钟：寻找未合作过的同学组成三人组，完成纸塔或排序小挑战，交换第三签。\",\"分享30分钟：每组1分钟汇报，主持人核对每人至少3位合作签名。\",\"收尾20分钟：回收卡片、整理桌椅、清理场地。\"],\"participationThreshold\":\"无需才艺或提前准备；愿意与陌生同学完成三轮短任务。最低建议24人，低于24人改为两轮大组轮转并补签。\",\"prepHours\":2,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"彩色配对卡\",\"quantity\":45,\"unitPrice\":0.4},{\"category\":\"物料\",\"name\":\"合作打卡卡\",\"quantity\":30,\"unitPrice\":0.2},{\"category\":\"物料\",\"name\":\"旧报纸或废纸\",\"quantity\":1,\"unitPrice\":8},{\"category\":\"物料\",\"name\":\"马克笔\",\"quantity\":6,\"unitPrice\":3},{\"category\":\"物料\",\"name\":\"胶带\",\"quantity\":2,\"unitPrice\":5},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":6}],\"materials\":[\"彩色配对卡\",\"合作打卡卡\",\"旧报纸或废纸\",\"马克笔\",\"胶带\",\"计时器可用组织者手机替代\"],\"tasks\":[{\"title\":\"设计规则与配对卡\",\"owner\":\"策划A\",\"deadline\":\"2026-12-08\",\"deliverable\":\"规则一页和配对卡打印清单\"},{\"title\":\"打印与分装物料\",\"owner\":\"后勤B\",\"deadline\":\"2026-12-09\",\"deliverable\":\"打印好的卡片、打卡卡和分装袋\"},{\"title\":\"场地确认与桌椅布置\",\"owner\":\"场地C\",\"deadline\":\"2026-12-10 18:30\",\"deliverable\":\"教室桌椅可移动确认与布置完成照片\"}],\"risks\":[{\"trigger\":\"到场人数低于24人\",\"action\":\"合并为两轮大组轮转，减少配对轮次并现场补签\",\"owner\":\"主持A\"},{\"trigger\":\"配对卡发放混乱\",\"action\":\"按颜色和编号分批发卡，主持人先示范一次\",\"owner\":\"主持A\"},{\"trigger\":\"某轮超时\",\"action\":\"计时器响即停，分享每组限1分钟\",\"owner\":\"计时B\"},{\"trigger\":\"桌椅不可移动或空间不足\",\"action\":\"改为原地转身配对，减少走动\",\"owner\":\"场地C\"}],\"opportunityCost\":{\"benefit\":\"成本最低，物料可复用，规则简单易控场\",\"sacrifice\":\"无餐饮和奖品，吸引力依赖主持，分享深度有限\"},\"needsVerification\":[\"教室204在2026-12-10 19:00的预约与桌椅移动许可\",\"打印价格与打印店营业时间\",\"参与者对站立走动和纸塔活动无禁忌\",\"现场计时器和扩音设备是否可用\"]},{\"kind\":\"高参与版\",\"name\":\"偏好市集·三站轮转\",\"theme\":\"把偏好变成任务站，三轮轮转中高频合作并留下分享墙\",\"suitableFor\":\"希望参与感强、愿意表达偏好、预算允许少量非酒精餐饮和奖品\",\"flow\":[\"开场10分钟：说明规则，发放三色编号胸牌，在偏好墙贴圆点。\",\"第一轮20分钟：按颜色编号组成三人组，进入第一站完成偏好拼图和合作签名。\",\"换组换站5分钟：按新编号重组三人组，移动到下一站。\",\"第二轮20分钟：进入第二站完成快速共创和投票，交换第二签。\",\"换组换站5分钟：再次按新编号重组三人组。\",\"第三轮20分钟：进入第三站完成合作挑战，交换第三签。\",\"茶歇15分钟：非酒精饮品和小食，自由交流。\",\"分享墙20分钟：各组贴便签，主持人抽取核对每人至少3位合作签名。\",\"收尾5分钟：分类清理垃圾，恢复场地。\"],\"participationThreshold\":\"愿意公开表达一个偏好并参与轻量走动；30人满员效果最佳，至少22人可运行，低于22人合并站点。\",\"prepHours\":5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"三色编号胸牌\",\"quantity\":30,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"偏好圆点贴\",\"quantity\":120,\"unitPrice\":0.15},{\"category\":\"物料\",\"name\":\"站点任务卡\",\"quantity\":12,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"海报纸\",\"quantity\":4,\"unitPrice\":3},{\"category\":\"物料\",\"name\":\"马克笔\",\"quantity\":8,\"unitPrice\":3},{\"category\":\"物料\",\"name\":\"便签纸\",\"quantity\":2,\"unitPrice\":8},{\"category\":\"物料\",\"name\":\"胶带\",\"quantity\":2,\"unitPrice\":5},{\"category\":\"餐饮\",\"name\":\"非酒精瓶装水\",\"quantity\":30,\"unitPrice\":1.5},{\"category\":\"餐饮\",\"name\":\"独立包装小饼干\",\"quantity\":30,\"unitPrice\":1.2},{\"category\":\"奖品\",\"name\":\"合作徽章或贴纸包\",\"quantity\":10,\"unitPrice\":2},{\"category\":\"奖品\",\"name\":\"小笔记本\",\"quantity\":5,\"unitPrice\":6},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":25.3}],\"materials\":[\"三色编号胸牌\",\"偏好圆点贴\",\"站点任务卡\",\"海报纸\",\"马克笔\",\"便签纸\",\"胶带\",\"非酒精瓶装水\",\"独立包装小饼干\",\"合作徽章或贴纸包\",\"小笔记本\"],\"tasks\":[{\"title\":\"设计三站脚本与偏好卡\",\"owner\":\"策划A\",\"deadline\":\"2026-12-07\",\"deliverable\":\"三站流程脚本和偏好卡模板\"},{\"title\":\"采购与非酒精餐饮过敏标识\",\"owner\":\"后勤B\",\"deadline\":\"2026-12-09\",\"deliverable\":\"采购清单、配料标签和分装方案\"},{\"title\":\"场地动线与站点布置\",\"owner\":\"场地C\",\"deadline\":\"2026-12-10 18:30\",\"deliverable\":\"三站桌椅分区图和布置完成照片\"},{\"title\":\"主持串词与彩排\",\"owner\":\"主持A\",\"deadline\":\"2026-12-10 17:00\",\"deliverable\":\"计时表、串词和轮转口令\"}],\"risks\":[{\"trigger\":\"参与者有饮食限制或过敏\",\"action\":\"只提供独立包装并标注配料，不强制取用，保留饮水\",\"owner\":\"后勤B\"},{\"trigger\":\"站点拥挤或轮转混乱\",\"action\":\"地面贴站点编号，按颜色批次移动，每站限3至4组\",\"owner\":\"场地C\"},{\"trigger\":\"参与者不愿公开偏好\",\"action\":\"提供匿名便签和跳过选项，主持人用示例引导\",\"owner\":\"主持A\"},{\"trigger\":\"临时缺货或超预算\",\"action\":\"用已有文具替代，奖品降为贴纸包，动用预备金需记录\",\"owner\":\"后勤B\"}],\"opportunityCost\":{\"benefit\":\"互动频率高，偏好可视化，茶歇和奖励增强参与记忆点\",\"sacrifice\":\"物料和餐饮成本更高，布置与过敏核验耗时，清理更复杂\"},\"needsVerification\":[\"教室204是否允许饮食及垃圾处理要求\",\"食品采购价格、配料和过敏原信息\",\"奖品是否符合学校规定\",\"电源、扩音和计时设备是否可用\",\"场地预约与桌椅移动许可\"]},{\"kind\":\"易执行版\",\"name\":\"编号三段式协作打卡\",\"theme\":\"固定编号、固定流程、固定计时，用三张任务单完成三次合作\",\"suitableFor\":\"组织者少、希望低风险快速落地、参与者不爱自由走动\",\"flow\":[\"开场10分钟：按到场顺序发1至30号编号，说明三轮规则和打卡表。\",\"第一轮20分钟：同号段三人组完成信息卡互换和共同点记录，互相签名。\",\"换组5分钟：按编号加10规则重组成新三人组。\",\"第二轮20分钟：完成观点二选一和共识句，互相签名。\",\"换组5分钟：按编号加20规则再次重组。\",\"第三轮20分钟：完成排序挑战或方案投票，交换第三签。\",\"分享25分钟：每组派1人读共识句，主持人核对打卡表。\",\"收尾15分钟：回收任务单，恢复桌椅并清理场地。\"],\"participationThreshold\":\"无需提前准备，按编号参与；至少20人可运行，低于20人改为两轮并允许四人组。\",\"prepHours\":1.5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"编号卡\",\"quantity\":30,\"unitPrice\":0.5},{\"category\":\"物料\",\"name\":\"三色任务单\",\"quantity\":90,\"unitPrice\":0.2},{\"category\":\"物料\",\"name\":\"合作打卡表\",\"quantity\":30,\"unitPrice\":0.2},{\"category\":\"物料\",\"name\":\"马克笔\",\"quantity\":6,\"unitPrice\":3},{\"category\":\"物料\",\"name\":\"胶带\",\"quantity\":2,\"unitPrice\":5},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":6.7}],\"materials\":[\"编号卡\",\"三色任务单\",\"合作打卡表\",\"马克笔\",\"胶带\",\"计时器可用组织者手机替代\"],\"tasks\":[{\"title\":\"制定编号与重组规则\",\"owner\":\"策划A\",\"deadline\":\"2026-12-08\",\"deliverable\":\"编号表和重组规则表\"},{\"title\":\"打印任务单与打卡表\",\"owner\":\"后勤B\",\"deadline\":\"2026-12-09\",\"deliverable\":\"打印物料和分装袋\"},{\"title\":\"场地布置与计时测试\",\"owner\":\"场地C\",\"deadline\":\"2026-12-10 18:30\",\"deliverable\":\"桌椅布置完成和计时器测试记录\"}],\"risks\":[{\"trigger\":\"编号重组后有人落单\",\"action\":\"主持人将落单者并入相邻组并补签\",\"owner\":\"主持A\"},{\"trigger\":\"任务单不足或打印错误\",\"action\":\"用预备金加急打印，现场用白纸替代\",\"owner\":\"后勤B\"},{\"trigger\":\"分享超时\",\"action\":\"每组限时1分钟，计时器提醒\",\"owner\":\"计时B\"},{\"trigger\":\"场地延迟或不可用\",\"action\":\"启用候选时间20:00或压缩为90分钟版本\",\"owner\":\"场地C\"}],\"opportunityCost\":{\"benefit\":\"流程标准化，组织者容易控场，准备时间短\",\"sacrifice\":\"自由交流和偏好表达较弱，餐饮和奖品吸引力低\"},\"needsVerification\":[\"教室204在19:00和20:00候选时间的可用性\",\"打印价格和取件时间\",\"编号重组规则需现场试算\",\"计时器和扩音设备是否可用\",\"最终参与人数是否接近30人\"]}]}",
+            "schemaValid": true,
+            "businessValid": true,
+            "durationMs": 41185,
+            "status": "success",
+            "error": null,
+            "requestId": "8215bb3a-23f5-4daf-9674-62179fb2befd",
+            "createdAt": "2026-11-29T07:30:00.856Z"
+          }
+        }
+      ],
+      "adjustmentAttempts": [
+        {
+          "attempt": 1,
+          "httpStatus": 200,
+          "accepted": true,
+          "error": null,
+          "suggestion": {
+            "plan": {
+              "kind": "高参与版",
+              "name": "偏好市集·三站轮转（分享平衡版）",
+              "theme": "三轮合作保持高互动，用一分钟分享和匿名分享墙平衡分享交流偏好",
+              "suitableFor": "希望参与感强、同时兼顾互动游戏与分享交流偏好，预算有限且不提供酒精饮品的30人班级破冰",
+              "flow": [
+                "开场10分钟：说明规则，发放三色编号胸牌，在偏好墙贴圆点；公开表达可选择匿名便签替代。",
+                "第一轮20分钟：按颜色编号组成三人组，进入第一站完成偏好拼图和合作签名。",
+                "换组换站5分钟：按新编号重组三人组，移动到下一站。",
+                "第二轮20分钟：进入第二站完成快速共创和投票，并设置1分钟偏好分享；不愿公开表达者用匿名便签替代。",
+                "换组换站5分钟：再次按新编号重组三人组。",
+                "第三轮20分钟：进入第三站完成合作挑战，交换第三签。",
+                "茶歇15分钟：非酒精饮品和小食，自由交流。",
+                "分享墙20分钟：各组贴便签，主持人抽取核对每人至少3位合作签名；分享偏好者可选择口头分享或匿名便签。",
+                "收尾5分钟：分类清理垃圾，恢复场地。"
+              ],
+              "participationThreshold": "愿意参与轻量走动并完成合作签名；公开表达可用匿名便签替代；30人满员效果最佳，至少22人可运行，低于22人合并站点。",
+              "prepHours": 5,
+              "budgetItems": [
+                {
+                  "category": "物料",
+                  "name": "三色编号胸牌",
+                  "quantity": 30,
+                  "unitPrice": 1
+                },
+                {
+                  "category": "物料",
+                  "name": "偏好圆点贴",
+                  "quantity": 120,
+                  "unitPrice": 0.15
+                },
+                {
+                  "category": "物料",
+                  "name": "站点任务卡",
+                  "quantity": 12,
+                  "unitPrice": 1
+                },
+                {
+                  "category": "物料",
+                  "name": "海报纸",
+                  "quantity": 4,
+                  "unitPrice": 3
+                },
+                {
+                  "category": "物料",
+                  "name": "马克笔",
+                  "quantity": 8,
+                  "unitPrice": 3
+                },
+                {
+                  "category": "物料",
+                  "name": "便签纸",
+                  "quantity": 3,
+                  "unitPrice": 8
+                },
+                {
+                  "category": "物料",
+                  "name": "胶带",
+                  "quantity": 2,
+                  "unitPrice": 5
+                },
+                {
+                  "category": "物料",
+                  "name": "分享提示卡",
+                  "quantity": 30,
+                  "unitPrice": 0.2
+                },
+                {
+                  "category": "餐饮",
+                  "name": "非酒精瓶装水",
+                  "quantity": 30,
+                  "unitPrice": 1.5
+                },
+                {
+                  "category": "餐饮",
+                  "name": "独立包装小饼干",
+                  "quantity": 30,
+                  "unitPrice": 1.2
+                },
+                {
+                  "category": "奖品",
+                  "name": "合作徽章或贴纸包",
+                  "quantity": 8,
+                  "unitPrice": 2
+                },
+                {
+                  "category": "奖品",
+                  "name": "小笔记本",
+                  "quantity": 3,
+                  "unitPrice": 6
+                },
+                {
+                  "category": "预备金",
+                  "name": "预备金",
+                  "quantity": 1,
+                  "unitPrice": 25.1
+                }
+              ],
+              "materials": [
+                "三色编号胸牌",
+                "偏好圆点贴",
+                "站点任务卡",
+                "海报纸",
+                "马克笔",
+                "便签纸",
+                "胶带",
+                "分享提示卡",
+                "非酒精瓶装水",
+                "独立包装小饼干",
+                "合作徽章或贴纸包",
+                "小笔记本"
+              ],
+              "tasks": [
+                {
+                  "title": "设计三站脚本与分享提示卡",
+                  "owner": "策划A",
+                  "deadline": "2026-12-07",
+                  "deliverable": "三站流程脚本、分享提示卡模板和匿名便签规则"
+                },
+                {
+                  "title": "采购与非酒精餐饮过敏标识",
+                  "owner": "后勤B",
+                  "deadline": "2026-12-09",
+                  "deliverable": "采购清单、配料标签和分装方案"
+                },
+                {
+                  "title": "场地动线与站点布置",
+                  "owner": "场地C",
+                  "deadline": "2026-12-10 18:30",
+                  "deliverable": "三站桌椅分区图和布置完成照片"
+                },
+                {
+                  "title": "主持串词、匿名机制与彩排",
+                  "owner": "主持A",
+                  "deadline": "2026-12-10 17:00",
+                  "deliverable": "计时表、串词、轮转口令和匿名分享说明"
+                }
+              ],
+              "risks": [
+                {
+                  "trigger": "参与者有饮食限制或过敏",
+                  "action": "只提供独立包装并标注配料，不强制取用，保留饮水",
+                  "owner": "后勤B",
+                  "id": "risk-c987dddb-8c63-4e36-9c72-c0501d7090f1"
+                },
+                {
+                  "trigger": "站点拥挤或轮转混乱",
+                  "action": "地面贴站点编号，按颜色批次移动，每站限3至4组，主持人持流动补位卡",
+                  "owner": "场地C",
+                  "id": "risk-ac9d246a-6cb3-4727-8b1a-9b7e576ff617"
+                },
+                {
+                  "trigger": "参与者不愿公开偏好",
+                  "action": "提供匿名便签和跳过选项，主持人用示例引导，不强制上台分享",
+                  "owner": "主持A",
+                  "id": "risk-2ce629c0-8d85-4f7d-a68d-fd1e02bb0a70"
+                },
+                {
+                  "trigger": "分享偏好者觉得互动游戏过多",
+                  "action": "第二轮固定1分钟分享，分享墙保留口头或匿名两种出口，允许选择倾听和记录角色",
+                  "owner": "主持A",
+                  "id": "risk-adc1adbc-f4e9-4a8c-9a38-7db984b1a439"
+                },
+                {
+                  "trigger": "临时缺货或超预算",
+                  "action": "用已有文具替代，奖品降为贴纸包，动用预备金需记录",
+                  "owner": "后勤B",
+                  "id": "risk-0945ae10-3a8d-49b0-a485-9b4590173eb8"
+                }
+              ],
+              "opportunityCost": {
+                "benefit": "保持三站轮转的高合作频率，同时用分享提示卡和匿名便签兼顾分享交流偏好，时间保留多数偏好。",
+                "sacrifice": "奖品数量减少，主持需额外管理匿名分享和两种表达出口，现场引导复杂度略增。"
+              },
+              "needsVerification": [
+                "教室204是否允许饮食及垃圾处理要求",
+                "食品采购价格、配料和过敏原信息",
+                "奖品是否符合学校规定",
+                "电源、扩音和计时设备是否可用",
+                "场地预约与桌椅移动许可",
+                "匿名便签和现场拍照是否符合隐私要求"
+              ],
+              "totalBudget": 276.1
+            },
+            "changeSummary": "保留高参与版和三站轮转，不改变方案类型；时间保留2026-12-10T19:00这一100%多数偏好。针对分享交流与互动游戏50%对50%的接近偏好，第一站和第三站保留互动游戏，第二轮加入1分钟偏好分享，分享墙设置口头分享与匿名便签两种出口。为不愿公开表达者增加匿名便签和跳过选项，为分享偏好者提供倾听、记录和匿名墙替代，不强制上台。预算减少奖品数量和笔记本，增加便签纸与分享提示卡；非预备金小计251元，预备金25.1元，含预备金总价276.1元，低于300元预算。任务和风险同步更新采购过敏核验、站点动线、匿名分享机制和超预算替代安排。无硬冲突。",
+            "unresolvedConstraints": [],
+            "hardConflictLinks": []
+          },
+          "rawResponse": "{\"plan\":{\"kind\":\"高参与版\",\"name\":\"偏好市集·三站轮转（分享平衡版）\",\"theme\":\"三轮合作保持高互动，用一分钟分享和匿名分享墙平衡分享交流偏好\",\"suitableFor\":\"希望参与感强、同时兼顾互动游戏与分享交流偏好，预算有限且不提供酒精饮品的30人班级破冰\",\"flow\":[\"开场10分钟：说明规则，发放三色编号胸牌，在偏好墙贴圆点；公开表达可选择匿名便签替代。\",\"第一轮20分钟：按颜色编号组成三人组，进入第一站完成偏好拼图和合作签名。\",\"换组换站5分钟：按新编号重组三人组，移动到下一站。\",\"第二轮20分钟：进入第二站完成快速共创和投票，并设置1分钟偏好分享；不愿公开表达者用匿名便签替代。\",\"换组换站5分钟：再次按新编号重组三人组。\",\"第三轮20分钟：进入第三站完成合作挑战，交换第三签。\",\"茶歇15分钟：非酒精饮品和小食，自由交流。\",\"分享墙20分钟：各组贴便签，主持人抽取核对每人至少3位合作签名；分享偏好者可选择口头分享或匿名便签。\",\"收尾5分钟：分类清理垃圾，恢复场地。\"],\"participationThreshold\":\"愿意参与轻量走动并完成合作签名；公开表达可用匿名便签替代；30人满员效果最佳，至少22人可运行，低于22人合并站点。\",\"prepHours\":5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"三色编号胸牌\",\"quantity\":30,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"偏好圆点贴\",\"quantity\":120,\"unitPrice\":0.15},{\"category\":\"物料\",\"name\":\"站点任务卡\",\"quantity\":12,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"海报纸\",\"quantity\":4,\"unitPrice\":3},{\"category\":\"物料\",\"name\":\"马克笔\",\"quantity\":8,\"unitPrice\":3},{\"category\":\"物料\",\"name\":\"便签纸\",\"quantity\":3,\"unitPrice\":8},{\"category\":\"物料\",\"name\":\"胶带\",\"quantity\":2,\"unitPrice\":5},{\"category\":\"物料\",\"name\":\"分享提示卡\",\"quantity\":30,\"unitPrice\":0.2},{\"category\":\"餐饮\",\"name\":\"非酒精瓶装水\",\"quantity\":30,\"unitPrice\":1.5},{\"category\":\"餐饮\",\"name\":\"独立包装小饼干\",\"quantity\":30,\"unitPrice\":1.2},{\"category\":\"奖品\",\"name\":\"合作徽章或贴纸包\",\"quantity\":8,\"unitPrice\":2},{\"category\":\"奖品\",\"name\":\"小笔记本\",\"quantity\":3,\"unitPrice\":6},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":25.1}],\"materials\":[\"三色编号胸牌\",\"偏好圆点贴\",\"站点任务卡\",\"海报纸\",\"马克笔\",\"便签纸\",\"胶带\",\"分享提示卡\",\"非酒精瓶装水\",\"独立包装小饼干\",\"合作徽章或贴纸包\",\"小笔记本\"],\"tasks\":[{\"title\":\"设计三站脚本与分享提示卡\",\"owner\":\"策划A\",\"deadline\":\"2026-12-07\",\"deliverable\":\"三站流程脚本、分享提示卡模板和匿名便签规则\"},{\"title\":\"采购与非酒精餐饮过敏标识\",\"owner\":\"后勤B\",\"deadline\":\"2026-12-09\",\"deliverable\":\"采购清单、配料标签和分装方案\"},{\"title\":\"场地动线与站点布置\",\"owner\":\"场地C\",\"deadline\":\"2026-12-10 18:30\",\"deliverable\":\"三站桌椅分区图和布置完成照片\"},{\"title\":\"主持串词、匿名机制与彩排\",\"owner\":\"主持A\",\"deadline\":\"2026-12-10 17:00\",\"deliverable\":\"计时表、串词、轮转口令和匿名分享说明\"}],\"risks\":[{\"trigger\":\"参与者有饮食限制或过敏\",\"action\":\"只提供独立包装并标注配料，不强制取用，保留饮水\",\"owner\":\"后勤B\"},{\"trigger\":\"站点拥挤或轮转混乱\",\"action\":\"地面贴站点编号，按颜色批次移动，每站限3至4组，主持人持流动补位卡\",\"owner\":\"场地C\"},{\"trigger\":\"参与者不愿公开偏好\",\"action\":\"提供匿名便签和跳过选项，主持人用示例引导，不强制上台分享\",\"owner\":\"主持A\"},{\"trigger\":\"分享偏好者觉得互动游戏过多\",\"action\":\"第二轮固定1分钟分享，分享墙保留口头或匿名两种出口，允许选择倾听和记录角色\",\"owner\":\"主持A\"},{\"trigger\":\"临时缺货或超预算\",\"action\":\"用已有文具替代，奖品降为贴纸包，动用预备金需记录\",\"owner\":\"后勤B\"}],\"opportunityCost\":{\"benefit\":\"保持三站轮转的高合作频率，同时用分享提示卡和匿名便签兼顾分享交流偏好，时间保留多数偏好。\",\"sacrifice\":\"奖品数量减少，主持需额外管理匿名分享和两种表达出口，现场引导复杂度略增。\"},\"needsVerification\":[\"教室204是否允许饮食及垃圾处理要求\",\"食品采购价格、配料和过敏原信息\",\"奖品是否符合学校规定\",\"电源、扩音和计时设备是否可用\",\"场地预约与桌椅移动许可\",\"匿名便签和现场拍照是否符合隐私要求\"]},\"changeSummary\":\"保留高参与版和三站轮转，不改变方案类型；时间保留2026-12-10T19:00这一100%多数偏好。针对分享交流与互动游戏50%对50%的接近偏好，第一站和第三站保留互动游戏，第二轮加入1分钟偏好分享，分享墙设置口头分享与匿名便签两种出口。为不愿公开表达者增加匿名便签和跳过选项，为分享偏好者提供倾听、记录和匿名墙替代，不强制上台。预算减少奖品数量和笔记本，增加便签纸与分享提示卡；非预备金小计251元，预备金25.1元，含预备金总价276.1元，低于300元预算。任务和风险同步更新采购过敏核验、站点动线、匿名分享机制和超预算替代安排。无硬冲突。\",\"unresolvedConstraints\":[],\"hardConflictLinks\":[]}",
+          "prompt": "你是校园活动方案调整助手。请基于当前选定方案和偏好汇总提出一份完整调整建议，不得直接改变方案类型，也不得虚构外部事实。\n\n预算只使用物料、餐饮、场地、奖品、交通、预备金六类；预备金必须按非预备金小计的 10% 计算，含预备金总价不得超过活动预算。\n\n每条硬冲突都必须有一条 hardConflictLinks 关联到建议方案中的风险动作 id；无法满足时放入 unresolvedConstraints，且不得声称已解决。\n\n区分可执行安排与残余风险：采购前人工核验、使用安全替代品或取消相关环节都属于可满足安排，此时 unresolvedConstraints 必须为空；只有当前简报约束下不存在任何可执行安排时才列入 unresolvedConstraints。\n\n保留原方案优化目标，优先回应多数偏好，同时为偏好接近或少数偏好提供可执行替代安排。\n\n只返回 JSON，不要 Markdown。结构契约：\n\n{\n  \"plan\": {\n    \"kind\": \"省钱版\",\n    \"name\": \"方案名称\",\n    \"theme\": \"一句话主题\",\n    \"suitableFor\": \"适用场景\",\n    \"flow\": [\n      \"流程步骤 1\",\n      \"流程步骤 2\"\n    ],\n    \"participationThreshold\": \"参与门槛\",\n    \"prepHours\": 2.5,\n    \"budgetItems\": [\n      {\n        \"category\": \"物料\",\n        \"name\": \"物品\",\n        \"quantity\": 10,\n        \"unitPrice\": 2\n      },\n      {\n        \"category\": \"预备金\",\n        \"name\": \"预备金\",\n        \"quantity\": 1,\n        \"unitPrice\": 2\n      }\n    ],\n    \"materials\": [\n      \"物料 1\"\n    ],\n    \"tasks\": [\n      {\n        \"title\": \"任务\",\n        \"owner\": \"负责人\",\n        \"deadline\": \"完成时间\",\n        \"deliverable\": \"交付物\"\n      }\n    ],\n    \"risks\": [\n      {\n        \"trigger\": \"触发条件\",\n        \"action\": \"应对动作\",\n        \"owner\": \"负责人\"\n      }\n    ],\n    \"opportunityCost\": {\n      \"benefit\": \"额外成本换来的收益\",\n      \"sacrifice\": \"相对牺牲的优势\"\n    },\n    \"needsVerification\": [\n      \"需人工核实事项\"\n    ]\n  },\n  \"changeSummary\": \"逐项说明改动及理由\",\n  \"unresolvedConstraints\": [],\n  \"hardConflictLinks\": [\n    {\n      \"conflictKey\": \"conflict-1\",\n      \"riskId\": \"风险动作 id\"\n    }\n  ]\n}\n\n活动简报：{\"name\":\"30 人协作破冰·偏好接近\",\"dateTime\":\"2026-12-10T19:00\",\"type\":\"破冰团建\",\"goal\":\"让每个人至少和 3 位同学完成一次合作\",\"participantCount\":30,\"budget\":300,\"durationHours\":2,\"venueType\":\"教室\",\"preparationDays\":3,\"organizerCount\":3,\"candidateTimes\":[\"2026-12-10T19:00\",\"2026-12-10T20:00\"],\"unacceptableItems\":\"不提供酒精饮品\",\"otherConstraints\":\"教学楼 204；需要同时容纳互动与分享偏好\"}\n\n当前方案：{\"kind\":\"高参与版\",\"name\":\"偏好市集·三站轮转\",\"theme\":\"把偏好变成任务站，三轮轮转中高频合作并留下分享墙\",\"suitableFor\":\"希望参与感强、愿意表达偏好、预算允许少量非酒精餐饮和奖品\",\"flow\":[\"开场10分钟：说明规则，发放三色编号胸牌，在偏好墙贴圆点。\",\"第一轮20分钟：按颜色编号组成三人组，进入第一站完成偏好拼图和合作签名。\",\"换组换站5分钟：按新编号重组三人组，移动到下一站。\",\"第二轮20分钟：进入第二站完成快速共创和投票，交换第二签。\",\"换组换站5分钟：再次按新编号重组三人组。\",\"第三轮20分钟：进入第三站完成合作挑战，交换第三签。\",\"茶歇15分钟：非酒精饮品和小食，自由交流。\",\"分享墙20分钟：各组贴便签，主持人抽取核对每人至少3位合作签名。\",\"收尾5分钟：分类清理垃圾，恢复场地。\"],\"participationThreshold\":\"愿意公开表达一个偏好并参与轻量走动；30人满员效果最佳，至少22人可运行，低于22人合并站点。\",\"prepHours\":5,\"budgetItems\":[{\"category\":\"物料\",\"name\":\"三色编号胸牌\",\"quantity\":30,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"偏好圆点贴\",\"quantity\":120,\"unitPrice\":0.15},{\"category\":\"物料\",\"name\":\"站点任务卡\",\"quantity\":12,\"unitPrice\":1},{\"category\":\"物料\",\"name\":\"海报纸\",\"quantity\":4,\"unitPrice\":3},{\"category\":\"物料\",\"name\":\"马克笔\",\"quantity\":8,\"unitPrice\":3},{\"category\":\"物料\",\"name\":\"便签纸\",\"quantity\":2,\"unitPrice\":8},{\"category\":\"物料\",\"name\":\"胶带\",\"quantity\":2,\"unitPrice\":5},{\"category\":\"餐饮\",\"name\":\"非酒精瓶装水\",\"quantity\":30,\"unitPrice\":1.5},{\"category\":\"餐饮\",\"name\":\"独立包装小饼干\",\"quantity\":30,\"unitPrice\":1.2},{\"category\":\"奖品\",\"name\":\"合作徽章或贴纸包\",\"quantity\":10,\"unitPrice\":2},{\"category\":\"奖品\",\"name\":\"小笔记本\",\"quantity\":5,\"unitPrice\":6},{\"category\":\"预备金\",\"name\":\"预备金\",\"quantity\":1,\"unitPrice\":25.3}],\"materials\":[\"三色编号胸牌\",\"偏好圆点贴\",\"站点任务卡\",\"海报纸\",\"马克笔\",\"便签纸\",\"胶带\",\"非酒精瓶装水\",\"独立包装小饼干\",\"合作徽章或贴纸包\",\"小笔记本\"],\"tasks\":[{\"title\":\"设计三站脚本与偏好卡\",\"owner\":\"策划A\",\"deadline\":\"2026-12-07\",\"deliverable\":\"三站流程脚本和偏好卡模板\"},{\"title\":\"采购与非酒精餐饮过敏标识\",\"owner\":\"后勤B\",\"deadline\":\"2026-12-09\",\"deliverable\":\"采购清单、配料标签和分装方案\"},{\"title\":\"场地动线与站点布置\",\"owner\":\"场地C\",\"deadline\":\"2026-12-10 18:30\",\"deliverable\":\"三站桌椅分区图和布置完成照片\"},{\"title\":\"主持串词与彩排\",\"owner\":\"主持A\",\"deadline\":\"2026-12-10 17:00\",\"deliverable\":\"计时表、串词和轮转口令\"}],\"risks\":[{\"trigger\":\"参与者有饮食限制或过敏\",\"action\":\"只提供独立包装并标注配料，不强制取用，保留饮水\",\"owner\":\"后勤B\",\"id\":\"risk-c987dddb-8c63-4e36-9c72-c0501d7090f1\"},{\"trigger\":\"站点拥挤或轮转混乱\",\"action\":\"地面贴站点编号，按颜色批次移动，每站限3至4组\",\"owner\":\"场地C\",\"id\":\"risk-172b47bf-c684-469f-b04f-4d82941c1863\"},{\"trigger\":\"参与者不愿公开偏好\",\"action\":\"提供匿名便签和跳过选项，主持人用示例引导\",\"owner\":\"主持A\",\"id\":\"risk-280938e6-1a6e-4f67-af83-68bf4f456554\"},{\"trigger\":\"临时缺货或超预算\",\"action\":\"用已有文具替代，奖品降为贴纸包，动用预备金需记录\",\"owner\":\"后勤B\",\"id\":\"risk-0945ae10-3a8d-49b0-a485-9b4590173eb8\"}],\"opportunityCost\":{\"benefit\":\"互动频率高，偏好可视化，茶歇和奖励增强参与记忆点\",\"sacrifice\":\"物料和餐饮成本更高，布置与过敏核验耗时，清理更复杂\"},\"needsVerification\":[\"教室204是否允许饮食及垃圾处理要求\",\"食品采购价格、配料和过敏原信息\",\"奖品是否符合学校规定\",\"电源、扩音和计时设备是否可用\",\"场地预约与桌椅移动许可\"],\"totalBudget\":278.3}\n\n偏好汇总：{\"total\":4,\"sampleSufficient\":true,\"dimensions\":[{\"key\":\"availableTimes\",\"label\":\"可参加时间\",\"options\":[{\"label\":\"2026-12-10T19:00\",\"count\":4,\"percentage\":100}],\"majority\":\"2026-12-10T19:00\",\"close\":false,\"status\":\"多数偏好\"},{\"key\":\"preferredForms\",\"label\":\"活动形式\",\"options\":[{\"label\":\"分享交流\",\"count\":2,\"percentage\":50},{\"label\":\"互动游戏\",\"count\":2,\"percentage\":50}],\"majority\":null,\"close\":true,\"status\":\"偏好接近\"}],\"softConflicts\":[{\"dimension\":\"活动形式\",\"reason\":\"前两名占比差距不超过 10 个百分点\"}],\"hardConflicts\":[]}",
+          "requestId": "cd9d424b-c703-4f8a-88da-cbee4039920a",
+          "schemaValid": true,
+          "businessValid": true,
+          "durationMs": 27269,
+          "status": "success",
+          "recordError": null,
+          "audit": {
+            "budget": {
+              "subtotal": 251,
+              "expectedContingency": 25.1,
+              "expectedTotal": 276.1,
+              "withinBudget": true,
+              "contingencyCorrect": true
+            },
+            "rationale": {
+              "terms": [
+                {
+                  "alternatives": [
+                    "接近",
+                    "各半",
+                    "两种",
+                    "兼顾",
+                    "平衡",
+                    "替代",
+                    "少数",
+                    "多数"
+                  ],
+                  "matched": true
+                },
+                {
+                  "alternatives": [
+                    "互动",
+                    "游戏"
+                  ],
+                  "matched": true
+                },
+                {
+                  "alternatives": [
+                    "分享",
+                    "交流"
+                  ],
+                  "matched": true
+                }
+              ],
+              "complete": true
+            },
+            "hardConflictLinkCount": 0,
+            "unresolvedConstraints": []
+          }
+        }
+      ],
+      "finalStatus": "success",
+      "finalError": null
+    }
+  ]
+}

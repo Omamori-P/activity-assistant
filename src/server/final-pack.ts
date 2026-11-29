@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
+import { describePlanSource } from "@/lib/plan-source";
 import { getActivityById, type ActivityRecord } from "@/server/activities";
 import { coordinatePlan, type PlanCoordination } from "@/server/coordination";
 import { getDb, inTransaction } from "@/server/db";
 import { HttpError } from "@/server/http";
-import { getCurrentPlanVersion, type PlanVersion } from "@/server/plan-versions";
+import { appendPlanVersion, getCurrentPlanVersion, type PlanProvenance, type PlanVersion } from "@/server/plan-versions";
 import { getPreferenceSummary } from "@/server/preferences";
 import { invalidateActivityReviews } from "@/server/review-invalidation";
 import { getCurrentReview, getReviewReadiness, type PlanReview, type ReviewReadiness } from "@/server/reviews";
@@ -23,6 +24,7 @@ export interface FinalPack {
     id: string;
     version: number;
     sourceKind: PlanVersion["sourceKind"];
+    sourceType: PlanVersion["sourceType"];
     createdAt: string;
   };
   review: {
@@ -52,7 +54,10 @@ export interface FinalPack {
     };
     materials: string[];
     tasks: Plan["tasks"];
-    preferenceCoordination: PlanCoordination;
+    preferenceCoordination: PlanCoordination & {
+      provenance: PlanProvenance[];
+      preferenceSnapshot: PlanVersion["preferenceSnapshot"];
+    };
     redTeam: { summary: string; issues: PlanReview["issues"] };
     checklist: string[];
     notifications: { groupNotice: string; promoCopy: string };
@@ -68,7 +73,11 @@ interface FinalPackRow {
 }
 
 function mapFinalPack(row: FinalPackRow): FinalPack {
-  return JSON.parse(row.pack_json) as FinalPack;
+  const pack = JSON.parse(row.pack_json) as FinalPack;
+  if (!Array.isArray(pack.sections?.preferenceCoordination?.provenance)) {
+    throw new HttpError("旧实验执行包不支持读取，请重新生成活动", 409);
+  }
+  return pack;
 }
 
 function formatUtcMinutes(dateTime: string, minutes: number): string {
@@ -154,7 +163,7 @@ export function finalizeActivity(activity: ActivityRecord): { pack: FinalPack; a
   if (!version || !review) throw new HttpError("当前方案版本或红队评审不存在", 409);
 
   const preferenceSummary = getPreferenceSummary(activity.id);
-  const coordination = coordinatePlan(version.plan, preferenceSummary);
+  const coordination = coordinatePlan(version.plan, preferenceSummary, version.hardConflictLinks);
   const pack: FinalPack = {
     id: randomUUID(),
     activityId: activity.id,
@@ -166,6 +175,7 @@ export function finalizeActivity(activity: ActivityRecord): { pack: FinalPack; a
       id: version.id,
       version: version.version,
       sourceKind: version.sourceKind,
+      sourceType: version.sourceType,
       createdAt: version.createdAt,
     },
     review: {
@@ -195,7 +205,7 @@ export function finalizeActivity(activity: ActivityRecord): { pack: FinalPack; a
       },
       materials: version.plan.materials,
       tasks: version.plan.tasks,
-      preferenceCoordination: coordination,
+      preferenceCoordination: { ...coordination, provenance: version.provenance, preferenceSnapshot: version.preferenceSnapshot },
       redTeam: { summary: review.summary, issues: review.issues },
       checklist: buildChecklist(version.plan),
       notifications: buildNotifications(activity, version.plan),
@@ -223,20 +233,16 @@ export function createFinalPackRevision(activity: ActivityRecord): { version: Pl
   const current = getCurrentPlanVersion(activity);
   if (!current) throw new HttpError("当前方案版本不存在", 409);
 
-  const db = getDb();
-  const version = current.version + 1;
-  const id = randomUUID();
-  const now = new Date().toISOString();
-  inTransaction(() => {
-    db.prepare(
-      "INSERT INTO plan_versions (id, activity_id, brief_version, version, source_kind, plan_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    ).run(id, activity.id, activity.currentBriefVersion, version, current.sourceKind, JSON.stringify(current.plan), now);
-    db.prepare(
-      "UPDATE activities SET selected_plan_version_id = ?, final_pack_id = NULL, status = 'plan_selected', preferences_open = 0, updated_at = ? WHERE id = ?",
-    ).run(id, now, activity.id);
-    invalidateActivityReviews(activity.id);
+  appendPlanVersion({ ...activity, status: "plan_selected", finalPackId: null }, {
+    plan: structuredClone(current.plan),
+    sourceType: "final_pack_revision",
+    parentVersionId: current.id,
+    preferenceSnapshotId: current.preferenceSnapshotId,
+    adjustmentId: current.adjustmentId,
+    hardConflictLinks: current.hardConflictLinks,
   });
-  return { version: { id, version, sourceKind: current.sourceKind, plan: current.plan, createdAt: now }, activity: getActivityById(activity.id)! };
+  const version = getCurrentPlanVersion(getActivityById(activity.id)!)!;
+  return { version, activity: getActivityById(activity.id)! };
 }
 
 function markdownCell(value: unknown): string {
@@ -297,6 +303,21 @@ export function renderFinalPackMarkdown(pack: FinalPack): string {
     sections.preferenceCoordination.summary,
     "",
     ...sections.preferenceCoordination.hardConflicts.map((conflict) => `- 硬冲突｜${conflict.type}｜${conflict.text}｜${conflict.addressed ? "方案已覆盖" : "未解决"}`),
+    "",
+    ...sections.preferenceCoordination.softConflicts.map((conflict) => `- 软冲突｜${conflict.dimension}｜${conflict.reason}｜少数偏好：${conflict.minority}｜替代安排：${conflict.alternative}`),
+    "",
+    "### 来源链与偏好快照依据",
+    "",
+    ...sections.preferenceCoordination.provenance.map((item) => {
+      const parent = sections.preferenceCoordination.provenance.find((candidate) => candidate.id === item.parentVersionId);
+      const source = describePlanSource(item.sourceType);
+      return `- v${item.version}｜${source}｜${parent ? `父版本 v${parent.version}` : "起点"}｜${item.createdAt}${item.adjustmentId ? `｜调整建议 #${item.adjustmentId.slice(0, 8)}` : ""}${item.preferenceSnapshotId ? `｜偏好快照 #${item.preferenceSnapshotId.slice(0, 8)}` : ""}`;
+    }),
+    "",
+    ...(sections.preferenceCoordination.preferenceSnapshot ? [
+      `- 偏好快照：#${sections.preferenceCoordination.preferenceSnapshot.id.slice(0, 8)}｜${sections.preferenceCoordination.preferenceSnapshot.total} 份回答｜第 ${sections.preferenceCoordination.preferenceSnapshot.preferenceGeneration} 代｜生成于 ${sections.preferenceCoordination.preferenceSnapshot.createdAt}`,
+      `- 内容校验：${sections.preferenceCoordination.preferenceSnapshot.contentHash}`,
+    ] : ["- 当前版本尚无偏好快照依据"]),
     "",
     `## 8. ${finalPackSectionTitles.redTeam}`,
     "",

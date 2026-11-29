@@ -23,7 +23,9 @@ export async function GET(
     return json({
       current,
       history: getPlanVersionHistory(activity),
-      coordination: current ? coordinatePlan(current.plan, getPreferenceSummary(activity.id)) : null,
+      coordination: current ? coordinatePlan(current.plan, getPreferenceSummary(activity.id), current.hardConflictLinks) : null,
+      preferenceSnapshot: current?.preferenceSnapshot ?? null,
+      provenance: current?.provenance ?? [],
     });
   } catch (error) {
     return handleRouteError(error);

@@ -17,6 +17,8 @@ let opportunityGET: typeof import("../app/api/activities/[organizerToken]/opport
 let preferencesGET: typeof import("../app/api/activities/[organizerToken]/preferences/route").GET;
 let reviewsGET: typeof import("../app/api/activities/[organizerToken]/reviews/route").GET;
 let finalPackGET: typeof import("../app/api/activities/[organizerToken]/final-pack/route").GET;
+let planVersionGET: typeof import("../app/api/activities/[organizerToken]/plan-version/route").GET;
+let adjustmentGET: typeof import("../app/api/activities/[organizerToken]/plan-adjustment/route").GET;
 
 beforeAll(async () => {
   ({ POST: demoPOST } = await import("../app/api/demo/route"));
@@ -27,10 +29,12 @@ beforeAll(async () => {
   ({ GET: preferencesGET } = await import("../app/api/activities/[organizerToken]/preferences/route"));
   ({ GET: reviewsGET } = await import("../app/api/activities/[organizerToken]/reviews/route"));
   ({ GET: finalPackGET } = await import("../app/api/activities/[organizerToken]/final-pack/route"));
+  ({ GET: planVersionGET } = await import("../app/api/activities/[organizerToken]/plan-version/route"));
+  ({ GET: adjustmentGET } = await import("../app/api/activities/[organizerToken]/plan-adjustment/route"));
 });
 
 beforeEach(() => {
-  getDb().exec("DELETE FROM deletion_events; DELETE FROM final_packs; DELETE FROM review_issues; DELETE FROM red_team_reviews; DELETE FROM plan_versions; DELETE FROM preference_responses; DELETE FROM ai_generations; DELETE FROM plans; DELETE FROM brief_versions; DELETE FROM activities;");
+  getDb().exec("DELETE FROM deletion_events; DELETE FROM plan_adjustments; DELETE FROM preference_snapshots; DELETE FROM final_packs; DELETE FROM review_issues; DELETE FROM red_team_reviews; DELETE FROM plan_versions; DELETE FROM preference_responses; DELETE FROM ai_generations; DELETE FROM plans; DELETE FROM brief_versions; DELETE FROM activities;");
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -79,6 +83,30 @@ describe("工单 10：合成演示数据与完整演示链路", () => {
     expect(state.pack.synthetic).toBe(true);
     expect(state.pack.sections.preferenceCoordination.blocking).toBe(false);
     expect(state.pack.sections.redTeam.issues.some((issue: { status: string }) => issue.status === "accepted_risk")).toBe(true);
+    const versions = await getJson(await planVersionGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/plan-version`), context(activity.organizerToken)));
+    expect(versions.current.plan.name).toBe("三人成队·偏好调整版");
+    expect(versions.current.preferenceStatus).toBe("current");
+    expect(versions.current.provenance.map((item: { sourceType: string }) => item.sourceType)).toEqual(["candidate_selection", "ai_preference_adjustment"]);
+    expect(state.pack.sections.preferenceCoordination.provenance.some((item: { sourceType: string }) => item.sourceType === "ai_preference_adjustment")).toBe(true);
+    const adjustments = await getJson(await adjustmentGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/plan-adjustment`), context(activity.organizerToken)));
+    expect(adjustments.history).toHaveLength(1);
+    expect(adjustments.history[0].status).toBe("adopted");
+    expect(adjustments.history[0].suggestion.plan.name).toBe("三人成队·偏好调整版");
+  });
+
+  it("非重置载入不删除未完成的旧演示，只有显式重置才重建", async () => {
+    const first = await (await demoPOST(new Request("http://localhost/api/demo", { method: "POST" }))).json();
+    getDb().prepare("UPDATE activities SET status = 'plan_selected', final_pack_id = NULL WHERE id = ?").run(first.activity.id);
+    const reused = await demoPOST(new Request("http://localhost/api/demo", { method: "POST" }));
+    expect(reused.status).toBe(200);
+    const reusedBody = await reused.json();
+    expect(reusedBody.activity.id).toBe(first.activity.id);
+    expect(reusedBody.activity.status).toBe("plan_selected");
+    expect((await activityGET(new Request(`http://localhost/api/activities/${first.activity.organizerToken}`), context(first.activity.organizerToken))).status).toBe(200);
+
+    const reset = await (await demoPOST(new Request("http://localhost/api/demo?reset=1", { method: "POST" }))).json();
+    expect(reset.activity.id).not.toBe(first.activity.id);
+    expect(reset.activity.status).toBe("finalized");
   });
 
   it("普通活动即使填写相同演示标记，也不会被公开重置接口删除", async () => {

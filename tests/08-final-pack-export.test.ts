@@ -37,7 +37,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  getDb().exec("DELETE FROM final_packs; DELETE FROM review_issues; DELETE FROM red_team_reviews; DELETE FROM plan_versions; DELETE FROM preference_responses; DELETE FROM ai_generations; DELETE FROM plans; DELETE FROM brief_versions; DELETE FROM activities;");
+  getDb().exec("DELETE FROM plan_adjustments; DELETE FROM preference_snapshots; DELETE FROM final_packs; DELETE FROM review_issues; DELETE FROM red_team_reviews; DELETE FROM plan_versions; DELETE FROM preference_responses; DELETE FROM ai_generations; DELETE FROM plans; DELETE FROM brief_versions; DELETE FROM activities;");
 });
 
 afterEach(() => {
@@ -99,14 +99,26 @@ async function resolveReviewIssues(activity: { organizerToken: string }, review:
 
 async function createReadyActivity() {
   const selected = await createSelectedActivity();
-  const { activity, version } = selected;
-  const review = await generateReview(activity);
-  await resolveReviewIssues(activity, review);
+  const { activity } = selected;
+  let version = selected.version;
   await preferencesPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/preferences`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ open: true }),
   }), organizerContext(activity.organizerToken));
+  await preferencesPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/preferences`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ open: false }),
+  }), organizerContext(activity.organizerToken));
+  const coordinated = await planVersionPUT(new Request(`http://localhost/api/activities/${activity.organizerToken}/plan-version`, {
+    method: "PUT",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ plan: version.plan, hardConflictLinks: [] }),
+  }), organizerContext(activity.organizerToken));
+  version = (await coordinated.json()).current;
+  const review = await generateReview(activity);
+  await resolveReviewIssues(activity, review);
   return { activity, version, review };
 }
 
@@ -125,19 +137,33 @@ const expectedSections = [
 
 describe("工单 08：定稿、执行包与导出", () => {
   it("满足条件后定稿，锁定十部分执行包并关闭参与者写操作", async () => {
-    const { activity, version, review } = await createReadyActivity();
+    const { activity, version: initialVersion } = await createReadyActivity();
+    await preferencesPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/preferences`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ open: true }),
+    }), organizerContext(activity.organizerToken));
     const beforeFinalize = await participantPUT(new Request(`http://localhost/api/participants/${activity.participantToken}/response`, {
       method: "PUT",
       headers: { "content-type": "application/json", "x-browser-id": "browser-existing" },
       body: JSON.stringify({ availableTimes: ["2026-12-03T19:00"], preferredForms: ["互动游戏"] }),
     }), participantContext(activity.participantToken));
     expect(beforeFinalize.status).toBe(200);
+    await preferencesPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/preferences`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ open: false }),
+    }), organizerContext(activity.organizerToken));
+    const coordinated = await planVersionPUT(new Request(`http://localhost/api/activities/${activity.organizerToken}/plan-version`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ plan: initialVersion.plan, hardConflictLinks: initialVersion.hardConflictLinks }),
+    }), organizerContext(activity.organizerToken));
+    const version = (await coordinated.json()).current;
+    const review = await generateReview(activity);
+    await resolveReviewIssues(activity, review);
 
     const response = await finalPackPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack`, {
       method: "POST",
     }), organizerContext(activity.organizerToken));
 
-    expect(response.status).toBe(201);
+    expect(response.status, JSON.stringify(await response.clone().json())).toBe(201);
     const body = await response.json();
     expect(Object.keys(body.pack.sections)).toEqual(expectedSections);
     expect(body.pack.revision).toBe(1);
@@ -164,6 +190,29 @@ describe("工单 08：定稿、执行包与导出", () => {
     }), organizerContext(activity.organizerToken));
     expect(response.status).toBe(409);
     expect((await response.json()).error).toContain("尚无有效红队评审");
+  });
+
+  it("从未主动关闭偏好或关闭后未重新协调时拒绝定稿", async () => {
+    const { activity } = await createSelectedActivity();
+    const review = await generateReview(activity);
+    await resolveReviewIssues(activity, review);
+    const neverClosed = await finalPackPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack`, {
+      method: "POST",
+    }), organizerContext(activity.organizerToken));
+    expect(neverClosed.status).toBe(409);
+    expect((await neverClosed.json()).error).toContain("主动关闭");
+
+    await preferencesPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/preferences`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ open: true }),
+    }), organizerContext(activity.organizerToken));
+    await preferencesPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/preferences`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ open: false }),
+    }), organizerContext(activity.organizerToken));
+    const staleReview = await finalPackPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack`, {
+      method: "POST",
+    }), organizerContext(activity.organizerToken));
+    expect(staleReview.status).toBe(409);
+    expect((await staleReview.json()).error).toContain("偏好已变化");
   });
 
   it("待处理 P0/P1 和 P2 拒绝定稿并定位到问题", async () => {
@@ -212,7 +261,7 @@ describe("工单 08：定稿、执行包与导出", () => {
     const repeated = await finalPackPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack`, {
       method: "POST",
     }), organizerContext(activity.organizerToken));
-    expect(repeated.status).toBe(200);
+    expect(repeated.status, JSON.stringify(await repeated.clone().json())).toBe(200);
     expect((await repeated.json()).pack.id).toBe(pack.id);
 
     const jsonResponse = await finalPackExportGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack/export?format=json`), organizerContext(activity.organizerToken));
@@ -231,9 +280,24 @@ describe("工单 08：定稿、执行包与导出", () => {
     expect(markdown).toContain(pack.review.createdAt);
     expect(markdown).toContain(pack.sections.finalPlan.name);
     expect(markdown).toContain("主持人改为自愿分享");
+    expect(markdown).toContain("来源链与偏好快照依据");
+    expect(markdown).toContain(`v${pack.planVersion.version}`);
+    expect(markdown).toContain(pack.sections.preferenceCoordination.preferenceSnapshot?.id.slice(0, 8));
 
     const invalid = await finalPackExportGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack/export?format=pdf`), organizerContext(activity.organizerToken));
     expect(invalid.status).toBe(422);
+  });
+
+  it("旧实验执行包缺少追溯结构时拒绝兼容读取", async () => {
+    const { activity } = await createReadyActivity();
+    const finalized = await finalPackPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack`, {
+      method: "POST",
+    }), organizerContext(activity.organizerToken));
+    const { pack } = await finalized.json();
+    getDb().prepare("UPDATE final_packs SET pack_json = json_remove(pack_json, '$.sections.preferenceCoordination.provenance') WHERE id = ?").run(pack.id);
+    const response = await finalPackGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack`), organizerContext(activity.organizerToken));
+    expect(response.status).toBe(409);
+    expect((await response.json()).error).toContain("旧实验执行包");
   });
 
   it("定稿内容不可覆盖，复制修订版后保留历史并重新评审", async () => {
@@ -260,6 +324,16 @@ describe("工单 08：定稿、执行包与导出", () => {
     expect(revisionBody.state.pack).toBeNull();
     expect(revisionBody.state.history).toEqual([expect.objectContaining({ id: firstPack.id, review: expect.objectContaining({ id: review.id }) })]);
 
+    const edited = await planVersionPUT(new Request(`http://localhost/api/activities/${activity.organizerToken}/plan-version`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...revisionBody.version.plan, name: "修订后手动编辑版" }),
+    }), organizerContext(activity.organizerToken));
+    expect(edited.status).toBe(200);
+    const editedBody = await edited.json();
+    const unlockedState = await finalPackGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack`), organizerContext(activity.organizerToken));
+    expect((await unlockedState.json()).pack).toBeNull();
+
     const secondReview = await generateReview(activity);
     expect(secondReview.id).not.toBe(review.id);
     await resolveReviewIssues(activity, secondReview);
@@ -270,7 +344,7 @@ describe("工单 08：定稿、执行包与导出", () => {
     const secondBody = await secondFinal.json();
     expect(secondBody.pack.revision).toBe(2);
     expect(secondBody.pack.id).not.toBe(firstPack.id);
-    expect(secondBody.pack.planVersion.id).toBe(revisionBody.version.id);
+    expect(secondBody.pack.planVersion.id).toBe(editedBody.current.id);
     expect(secondBody.pack.review.id).toBe(secondReview.id);
 
     const state = await finalPackGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack`), organizerContext(activity.organizerToken));

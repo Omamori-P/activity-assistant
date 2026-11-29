@@ -5,6 +5,7 @@ import { briefSchema, type Brief } from "@/server/schemas";
 import { invalidateActivityReviews } from "@/server/review-invalidation";
 import { purgeExpiredActivities } from "@/server/retention";
 import { generateToken } from "@/server/tokens";
+import { createPreferenceSnapshot, invalidatePreferenceSnapshots } from "@/server/preferences";
 
 export type ActivityStatus =
   | "draft"
@@ -23,6 +24,8 @@ export interface ActivityRecord {
   selectedPlanVersionId: string | null;
   finalPackId: string | null;
   preferencesOpen: boolean;
+  preferencesClosed: boolean;
+  preferenceGeneration: number;
   isDemo: boolean;
   eventDate: string;
   createdAt: string;
@@ -39,6 +42,8 @@ interface ActivityRow {
   selected_plan_version_id: string | null;
   final_pack_id: string | null;
   preferences_open: number;
+  preferences_closed: number;
+  preference_generation: number;
   is_demo: number;
   event_date: string;
   created_at: string;
@@ -56,6 +61,8 @@ function mapActivity(row: ActivityRow): ActivityRecord {
     selectedPlanVersionId: row.selected_plan_version_id,
     finalPackId: row.final_pack_id,
     preferencesOpen: row.preferences_open === 1,
+    preferencesClosed: row.preferences_closed === 1,
+    preferenceGeneration: row.preference_generation,
     isDemo: row.is_demo === 1,
     eventDate: row.event_date,
     createdAt: row.created_at,
@@ -147,10 +154,12 @@ export function updateBrief(token: string, input: unknown): ActivityRecord {
     ).run(randomUUID(), activity.id, nextVersion, JSON.stringify(brief), now);
     db.prepare(
       `UPDATE activities
-       SET current_brief_version = ?, selected_plan_version_id = NULL, status = 'draft', preferences_open = 0, event_date = ?, updated_at = ?
+       SET current_brief_version = ?, selected_plan_version_id = NULL, status = 'draft', preferences_open = 0, preferences_closed = 0, event_date = ?, updated_at = ?
        WHERE id = ?`,
     ).run(nextVersion, brief.dateTime, now, activity.id);
     invalidateActivityReviews(activity.id);
+    invalidatePreferenceSnapshots(activity.id);
+    db.prepare("UPDATE activities SET preference_generation = preference_generation + 1 WHERE id = ?").run(activity.id);
   });
 
   return getActivityByOrganizerToken(token)!;
@@ -165,13 +174,29 @@ export function setPreferencesOpen(token: string, open: boolean): ActivityRecord
   }
 
   const now = new Date().toISOString();
-  getDb()
-    .prepare(
-      `UPDATE activities
-       SET preferences_open = ?, status = ?, updated_at = ?
-       WHERE id = ?`,
-    )
-    .run(open ? 1 : 0, open ? "preferences_open" : activity.status === "preferences_open" ? "preferences_closed" : activity.status, now, activity.id);
+  const updated: ActivityRecord = {
+    ...activity,
+    preferencesOpen: open,
+    preferencesClosed: !open,
+    preferenceGeneration: activity.preferenceGeneration + (open ? 1 : 0),
+    status: open
+      ? "preferences_open"
+      : activity.status === "preferences_open"
+        ? "preferences_closed"
+        : activity.status,
+    updatedAt: now,
+  };
+  inTransaction(() => {
+    getDb()
+      .prepare(
+        `UPDATE activities
+         SET preferences_open = ?, preferences_closed = ?, preference_generation = ?, status = ?, updated_at = ?
+         WHERE id = ?`,
+      )
+      .run(open ? 1 : 0, open ? 0 : 1, updated.preferenceGeneration, updated.status, now, activity.id);
+    if (open) invalidatePreferenceSnapshots(activity.id);
+    else createPreferenceSnapshot(updated);
+  });
   return getActivityByOrganizerToken(token)!;
 }
 

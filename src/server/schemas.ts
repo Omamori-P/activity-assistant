@@ -60,10 +60,19 @@ export const taskSchema = z.object({
 });
 
 export const riskPlanSchema = z.object({
+  id: z.string().trim().min(1).max(80).optional(),
   trigger: z.string().trim().min(1),
   action: z.string().trim().min(1),
   owner: z.string().trim().min(1),
 });
+
+export const hardConflictLinkSchema = z.object({
+  conflictId: z.string().trim().min(1).max(80),
+  responseId: z.string().trim().min(1).max(64),
+  riskId: z.string().trim().min(1).max(80),
+});
+
+export type HardConflictLink = z.infer<typeof hardConflictLinkSchema>;
 
 export const planSchema = z.object({
   kind: z.enum(planKinds),
@@ -91,6 +100,23 @@ export const plansSchema = z.object({
 export type BudgetItem = z.infer<typeof budgetItemSchema>;
 export type Plan = z.infer<typeof planSchema> & { totalBudget: number };
 export type PlanDraft = z.infer<typeof planSchema>;
+
+export const planVersionInputSchema = z.object({
+  plan: planSchema,
+  hardConflictLinks: z.array(hardConflictLinkSchema).max(200).default([]),
+});
+
+export const adjustmentSuggestionSchema = z.object({
+  plan: planSchema,
+  changeSummary: z.string().trim().min(1).max(2000),
+  unresolvedConstraints: z.array(z.string().trim().min(1)).max(100),
+  hardConflictLinks: z.array(z.object({
+    conflictKey: z.string().trim().min(1).max(80),
+    riskId: z.string().trim().min(1).max(80),
+  })).max(200),
+});
+
+export type AdjustmentSuggestion = z.infer<typeof adjustmentSuggestionSchema>;
 
 export const preferenceAnswersSchema = z.object({
   availableTimes: z.array(z.string().trim().min(1)).min(1, "请至少选择一个可参加时间").max(10),

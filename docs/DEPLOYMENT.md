@@ -4,7 +4,7 @@
 
 - Docker Engine 与 Docker Compose v2
 - Node.js 22（仅本地开发、测试和数据库脚本需要）
-- 可选：DeepSeek API Key。未配置时，一键合成演示仍可使用，真实 AI 生成与红队评审不可用。
+- 可选：DeepSeek API Key。未配置时，一键合成演示仍可使用，真实 AI 方案生成、偏好调整与红队评审不可用。
 
 ## Docker Compose 启动
 
@@ -63,6 +63,19 @@ npm run db:backup -- backups/activity.db
 
 脚本执行 `PRAGMA integrity_check`，通过 `VACUUM INTO` 生成一致性快照，并拒绝覆盖已有文件。
 
+### 原库结构升级
+
+应用继续使用原 SQLite 文件，启动时在事务中补齐偏好快照、调整建议、方案来源和冲突关联结构，不另建运行数据库，也不自动删除旧活动。旧实验数据不承诺兼容读取；需要演示旧场景时，应新建活动。
+
+升级前先停止应用并备份：
+
+```powershell
+npm run db:backup -- backups/activity-before-upgrade.db
+npm run start
+```
+
+升级后检查 `/api/health` 返回 `{"status":"ok","database":"ok"}`。如结构升级失败，停止应用并保留失败现场，使用备份另存恢复排查；不要直接删除原库。
+
 ## 恢复
 
 ### 命名卷
@@ -105,4 +118,4 @@ curl -X POST -H "Authorization: Bearer $env:RETENTION_ADMIN_TOKEN" http://127.0.
 
 ## 本机验证状态
 
-截至 2026-11-28，本机未安装 Docker，未执行镜像构建、Compose 启动和容器重启测试。以上命令是交付的部署方案，不能视为已通过的容器验收证据。
+截至 2026-11-29，本机未安装 Docker，未执行镜像构建、Compose 启动和容器重启测试。以上命令是交付的部署方案，不能视为已通过的容器验收证据。

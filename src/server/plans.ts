@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { AiGenerationError, buildPlanPrompt, type PlanAiClient } from "@/server/ai";
+import { insertAiGeneration } from "@/server/ai-generations";
 import { assertActivityEditable, type ActivityRecord } from "@/server/activities";
 import { getDb, inTransaction } from "@/server/db";
 import { HttpError } from "@/server/http";
@@ -60,42 +61,6 @@ function validateBusinessRules(input: unknown, brief: Brief): Plan[] {
   return plans;
 }
 
-function insertGenerationRecord(input: {
-  activityId: string;
-  briefVersion: number;
-  prompt: string;
-  rawResponse?: string;
-  schemaValid: boolean;
-  businessValid: boolean;
-  durationMs: number;
-  status: "success" | "failed";
-  error?: string;
-  requestId?: string;
-}): string {
-  const id = randomUUID();
-  getDb()
-    .prepare(
-      `INSERT INTO ai_generations
-       (id, activity_id, brief_version, kind, prompt, raw_response, schema_valid, business_valid, duration_ms, status, error, request_id, created_at)
-       VALUES (?, ?, ?, 'plans', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
-      id,
-      input.activityId,
-      input.briefVersion,
-      input.prompt,
-      input.rawResponse ?? null,
-      input.schemaValid ? 1 : 0,
-      input.businessValid ? 1 : 0,
-      input.durationMs,
-      input.status,
-      input.error ?? null,
-      input.requestId ?? null,
-      new Date().toISOString(),
-    );
-  return id;
-}
-
 export async function generatePlansForActivity(
   activity: ActivityRecord,
   client: PlanAiClient,
@@ -116,9 +81,9 @@ export async function generatePlansForActivity(
     const plans = validateBusinessRules(parsedJson, activity.brief);
     businessValid = true;
     const durationMs = Date.now() - startedAt;
-    const generationId = insertGenerationRecord({
-      activityId: activity.id,
-      briefVersion: activity.currentBriefVersion,
+    const generationId = insertAiGeneration({
+      activity,
+      kind: "plans",
       prompt: result.prompt,
       rawResponse,
       schemaValid,
@@ -163,9 +128,9 @@ export async function generatePlansForActivity(
       requestId = error.requestId ?? requestId;
     }
     const message = error instanceof Error ? error.message : "AI 生成失败";
-    insertGenerationRecord({
-      activityId: activity.id,
-      briefVersion: activity.currentBriefVersion,
+    insertAiGeneration({
+      activity,
+      kind: "plans",
       prompt: buildPlanPrompt(activity.brief),
       rawResponse,
       schemaValid,

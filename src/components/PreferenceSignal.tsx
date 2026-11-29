@@ -8,9 +8,10 @@ import type { PreferenceSummary } from "@/server/preferences";
 interface PreferenceSignalProps {
   activity: ActivityRecord;
   initialSummary: PreferenceSummary;
+  onPreferencesChanged?: () => void;
 }
 
-export function PreferenceSignal({ activity, initialSummary }: PreferenceSignalProps) {
+export function PreferenceSignal({ activity, initialSummary, onPreferencesChanged }: PreferenceSignalProps) {
   const router = useRouter();
   const [summary, setSummary] = useState(initialSummary);
   const [open, setOpen] = useState(activity.preferencesOpen);
@@ -33,6 +34,7 @@ export function PreferenceSignal({ activity, initialSummary }: PreferenceSignalP
         return;
       }
       setOpen(body.activity.preferencesOpen);
+      onPreferencesChanged?.();
       router.refresh();
     } catch {
       setError("网络请求失败，请稍后重试");

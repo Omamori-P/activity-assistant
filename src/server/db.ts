@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 
 let database: DatabaseSync | null = null;
 
-function migrate(db: DatabaseSync): void {
+function migrateSchema(db: DatabaseSync): void {
   db.exec(`
     CREATE TABLE IF NOT EXISTS activities (
       id TEXT PRIMARY KEY,
@@ -15,6 +15,7 @@ function migrate(db: DatabaseSync): void {
       selected_plan_version_id TEXT,
       final_pack_id TEXT,
       preferences_open INTEGER NOT NULL DEFAULT 0,
+      preferences_closed INTEGER NOT NULL DEFAULT 0,
       is_demo INTEGER NOT NULL DEFAULT 0,
       event_date TEXT NOT NULL,
       created_at TEXT NOT NULL,
@@ -151,6 +152,45 @@ function migrate(db: DatabaseSync): void {
     CREATE INDEX IF NOT EXISTS idx_preferences_activity
       ON preference_responses(activity_id, updated_at);
 
+    CREATE TABLE IF NOT EXISTS preference_snapshots (
+      id TEXT PRIMARY KEY,
+      activity_id TEXT NOT NULL,
+      preference_generation INTEGER NOT NULL DEFAULT 1,
+      total INTEGER NOT NULL,
+      summary_json TEXT NOT NULL,
+      content_hash TEXT NOT NULL,
+      invalidated_at TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY(activity_id) REFERENCES activities(id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_preference_snapshots_activity
+      ON preference_snapshots(activity_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS plan_adjustments (
+      id TEXT PRIMARY KEY,
+      activity_id TEXT NOT NULL,
+      plan_version_id TEXT NOT NULL,
+      preference_snapshot_id TEXT NOT NULL,
+      generation_id TEXT NOT NULL,
+      suggestion_json TEXT NOT NULL,
+      status TEXT NOT NULL,
+      decided_at TEXT,
+      created_at TEXT NOT NULL,
+      FOREIGN KEY(activity_id) REFERENCES activities(id) ON DELETE CASCADE,
+      FOREIGN KEY(plan_version_id) REFERENCES plan_versions(id),
+      FOREIGN KEY(preference_snapshot_id) REFERENCES preference_snapshots(id),
+      FOREIGN KEY(generation_id) REFERENCES ai_generations(id)
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_plan_adjustments_activity
+      ON plan_adjustments(activity_id, created_at DESC);
+
+    CREATE TABLE IF NOT EXISTS schema_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS deletion_events (
       id TEXT PRIMARY KEY,
       activity_id TEXT NOT NULL,
@@ -173,9 +213,47 @@ function migrate(db: DatabaseSync): void {
   if (!activityColumns.some((column) => column.name === "is_demo")) {
     db.exec("ALTER TABLE activities ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0");
   }
+  if (!activityColumns.some((column) => column.name === "preference_generation")) {
+    db.exec("ALTER TABLE activities ADD COLUMN preference_generation INTEGER NOT NULL DEFAULT 1");
+  }
+  if (!activityColumns.some((column) => column.name === "preferences_closed")) {
+    db.exec("ALTER TABLE activities ADD COLUMN preferences_closed INTEGER NOT NULL DEFAULT 0");
+  }
+  const versionColumns = db.prepare("PRAGMA table_info(plan_versions)").all() as Array<{ name: string }>;
+  const versionColumnDefinitions = {
+    source_type: "TEXT NOT NULL DEFAULT 'legacy_unsupported'",
+    parent_version_id: "TEXT",
+    preference_snapshot_id: "TEXT",
+    adjustment_id: "TEXT",
+    conflict_links_json: "TEXT NOT NULL DEFAULT '[]'",
+  } as const;
+  for (const [name, definition] of Object.entries(versionColumnDefinitions)) {
+    if (!versionColumns.some((column) => column.name === name)) {
+      db.exec(`ALTER TABLE plan_versions ADD COLUMN ${name} ${definition}`);
+    }
+  }
+  const snapshotColumns = db.prepare("PRAGMA table_info(preference_snapshots)").all() as Array<{ name: string }>;
+  if (!snapshotColumns.some((column) => column.name === "preference_generation")) {
+    db.exec("ALTER TABLE preference_snapshots ADD COLUMN preference_generation INTEGER NOT NULL DEFAULT 1");
+  }
   const generationColumns = db.prepare("PRAGMA table_info(ai_generations)").all() as Array<{ name: string }>;
   if (!generationColumns.some((column) => column.name === "plan_version_id")) {
     db.exec("ALTER TABLE ai_generations ADD COLUMN plan_version_id TEXT");
+  }
+  if (!db.prepare("SELECT 1 FROM schema_meta WHERE key = 'plan_version_format'").get()) {
+    db.exec("UPDATE plan_versions SET source_type = 'legacy_unsupported'");
+    db.prepare("INSERT INTO schema_meta (key, value) VALUES ('plan_version_format', '2')").run();
+  }
+}
+
+function migrate(db: DatabaseSync): void {
+  db.exec("BEGIN");
+  try {
+    migrateSchema(db);
+    db.exec("COMMIT");
+  } catch (error) {
+    db.exec("ROLLBACK");
+    throw error;
   }
 }
 

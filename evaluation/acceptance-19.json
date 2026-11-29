@@ -1,0 +1,28 @@
+{
+  "status": "passed",
+  "date": "2026-11-29",
+  "command": "node scripts/verify-tickets-19.mjs",
+  "viewports": [
+    "1440x1000",
+    "390x844"
+  ],
+  "evidence": [
+    "evaluation/screenshots/acceptance-19-desktop.png",
+    "evaluation/screenshots/acceptance-19-detail-desktop.png",
+    "预算数量修改后小计、10% 预备金与总价自动重算通过",
+    "无效字段提交未产生新版本，并聚焦首个错误字段",
+    "硬冲突可取消覆盖、选择风险动作并重新确认",
+    "evaluation/screenshots/acceptance-19-content-diff.png",
+    "相同条目数的流程文本变化以调整前/调整后展示",
+    "evaluation/screenshots/acceptance-19-preference-changed.png",
+    "evaluation/screenshots/acceptance-19-ai-preview.png",
+    "真实 AI 调整建议二次编辑、确认并生成 v5 通过",
+    "真实 AI 调整建议重生成与丢弃通过",
+    "evaluation/screenshots/acceptance-19-mobile.png",
+    "evaluation/screenshots/acceptance-19-detail-mobile.png",
+    "390px 手机结构化表单保存成功",
+    "修订并编辑后旧执行包退出当前状态并保留历史",
+    "evaluation/screenshots/acceptance-19-pack-mobile.png"
+  ],
+  "errors": []
+}

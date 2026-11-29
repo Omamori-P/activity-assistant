@@ -1,10 +1,12 @@
 import type { Plan } from "@/server/schemas";
 import type { PreferenceSummary } from "@/server/preferences";
+import type { HardConflictLink } from "@/server/schemas";
 
 export interface PlanCoordination {
   blocking: boolean;
   hardConflicts: Array<{
     responseId: string;
+    conflictId: string;
     type: string;
     text: string;
     addressed: boolean;
@@ -26,10 +28,15 @@ function majorityConclusion(preferences: PreferenceSummary): string {
     .join("；");
 }
 
-export function coordinatePlan(plan: Plan, preferences: PreferenceSummary): PlanCoordination {
+export function coordinatePlan(
+  plan: Plan,
+  preferences: PreferenceSummary,
+  hardConflictLinks: HardConflictLink[] = [],
+): PlanCoordination {
+  const riskIds = new Set(plan.risks.map((risk) => risk.id).filter((id): id is string => Boolean(id)));
   const hardConflicts = preferences.hardConflicts.map((conflict) => ({
     ...conflict,
-    addressed: plan.risks.some((risk) => risk.action.includes(`已满足：${conflict.text}`)),
+    addressed: hardConflictLinks.some((link) => link.conflictId === conflict.conflictId && riskIds.has(link.riskId)),
   }));
   const softConflicts = preferences.dimensions
     .filter((dimension) => dimension.status === "偏好接近" || dimension.status === "无多数偏好")

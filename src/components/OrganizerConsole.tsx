@@ -7,6 +7,7 @@ import { ActivityDangerZone } from "@/components/ActivityDangerZone";
 import { AiRecordPanel } from "@/components/AiRecordPanel";
 import { FinalPackPanel } from "@/components/FinalPackPanel";
 import { PlanVersionPanel } from "@/components/PlanVersionPanel";
+import { PlanDetailModal } from "@/components/PlanDetailModal";
 import { PreferenceSignal } from "@/components/PreferenceSignal";
 import { ReviewPanel } from "@/components/ReviewPanel";
 import type { ActivityRecord } from "@/server/activities";
@@ -31,6 +32,7 @@ export function OrganizerConsole({ activity, initialPlans, initialPreferenceSumm
   const [error, setError] = useState("");
   const [planRevision, setPlanRevision] = useState(0);
   const [packRevision, setPackRevision] = useState(0);
+  const [detailPlan, setDetailPlan] = useState<Plan | null>(null);
   const opportunityCost = calculateOpportunityCost(plans);
 
   async function generatePlans() {
@@ -121,24 +123,13 @@ export function OrganizerConsole({ activity, initialPlans, initialPreferenceSumm
                   ))}
                 </tbody>
               </table>
-              {plans.map((plan) => (
-                <details key={plan.kind}>
-                  <summary>{plan.name} · 执行细节</summary>
-                  <div className="stack" style={{ marginTop: 12 }}>
-                    <p className="tiny muted">适用场景：{plan.suitableFor}；参与门槛：{plan.participationThreshold}</p>
-                    <p className="tiny"><strong>活动流程：</strong>{plan.flow.map((step, index) => `${index + 1}. ${step}`).join("；")}</p>
-                    <p className="tiny"><strong>预算明细（估算）：</strong>{plan.budgetItems.map((item) => `${item.category}·${item.name} ${item.quantity} × ¥${item.unitPrice} = ¥${item.quantity * item.unitPrice}`).join("；")}</p>
-                    <p className="tiny"><strong>物料：</strong>{plan.materials.join("、")}</p>
-                    <p className="tiny"><strong>分工：</strong>{plan.tasks.map((task) => `${task.title}（${task.owner}）`).join("；")}</p>
-                    <p className="tiny"><strong>风险预案：</strong>{plan.risks.map((risk) => `${risk.trigger} → ${risk.action}`).join("；")}</p>
-                    <p className="tiny"><strong>需人工核实：</strong>{plan.needsVerification.join("；") || "无"}</p>
-                  </div>
-                </details>
-              ))}
+              <div className="candidate-detail-buttons">
+                {plans.map((plan) => <button className="secondary-button" key={plan.kind} type="button" onClick={() => setDetailPlan(plan)}>查看「{plan.name}」执行细节</button>)}
+              </div>
             </div>
           )}
         </section>
-        <PlanVersionPanel organizerToken={activity.organizerToken} plans={plans} revision={planRevision} onPlanChanged={() => { setPlanRevision((value) => value + 1); setPackRevision((value) => value + 1); router.refresh(); }} />
+        <PlanVersionPanel organizerToken={activity.organizerToken} plans={plans} activityBudget={activity.brief.budget} revision={planRevision} onPlanChanged={() => { setPlanRevision((value) => value + 1); setPackRevision((value) => value + 1); router.refresh(); }} />
         <ReviewPanel organizerToken={activity.organizerToken} planRevision={planRevision} onReviewChanged={() => setPackRevision((value) => value + 1)} />
         <AiRecordPanel organizerToken={activity.organizerToken} revision={planRevision} />
       </div>
@@ -147,11 +138,12 @@ export function OrganizerConsole({ activity, initialPlans, initialPreferenceSumm
           <p className="eyebrow">03 / Preference signal</p>
           <h2>偏好协调</h2>
           <p>匿名回答只用于本次活动的偏好判断。</p>
-          <PreferenceSignal activity={activity} initialSummary={initialPreferenceSummary} />
+          <PreferenceSignal activity={activity} initialSummary={initialPreferenceSummary} onPreferencesChanged={() => { setPlanRevision((value) => value + 1); setPackRevision((value) => value + 1); }} />
         </section>
         <ActivityDangerZone organizerToken={activity.organizerToken} />
         <FinalPackPanel organizerToken={activity.organizerToken} revision={packRevision} onRevisionCreated={() => setPlanRevision((value) => value + 1)} />
       </aside>
+      {detailPlan ? <PlanDetailModal plan={detailPlan} onClose={() => setDetailPlan(null)} /> : null}
     </div>
   );
 }

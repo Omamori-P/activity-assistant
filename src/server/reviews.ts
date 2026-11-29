@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { AiGenerationError, buildRedTeamPrompt, type RedTeamAiClient } from "@/server/ai";
+import { insertAiGeneration } from "@/server/ai-generations";
 import type { ActivityRecord } from "@/server/activities";
 import { assertActivityEditable } from "@/server/activities";
 import { coordinatePlan } from "@/server/coordination";
 import { getDb, inTransaction } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { getCurrentPlanVersion } from "@/server/plan-versions";
-import { getPreferenceSummary } from "@/server/preferences";
+import { getPreferenceSummary, isPreferenceSnapshotCurrent } from "@/server/preferences";
 import { invalidateActivityReviews } from "@/server/review-invalidation";
 import {
   reviewPerspectives,
@@ -106,11 +107,18 @@ export function getLatestReview(activity: ActivityRecord): PlanReview | null {
 export function getReviewReadiness(activity: ActivityRecord): ReviewReadiness {
   const blockers: string[] = [];
   const blockingIssues: ReviewReadiness["blockingIssues"] = [];
+  if (!activity.preferencesClosed || activity.preferencesOpen) blockers.push("请先主动关闭偏好收集");
   const version = getCurrentPlanVersion(activity);
   if (!version) blockers.push("请先选择活动方案");
+  if (version && activity.preferencesClosed && !version.preferenceSnapshotId) {
+    blockers.push("偏好已变化，请重新协调并保存当前方案版本");
+  }
+  if (version?.preferenceSnapshotId && !isPreferenceSnapshotCurrent(version.preferenceSnapshot, activity)) {
+    blockers.push("偏好已变化，请重新协调并保存当前方案版本");
+  }
   const review = getCurrentReview(activity);
   if (version && !review) blockers.push("当前方案版本尚无有效红队评审");
-  const coordination = version ? coordinatePlan(version.plan, getPreferenceSummary(activity.id)) : null;
+  const coordination = version ? coordinatePlan(version.plan, getPreferenceSummary(activity.id), version.hardConflictLinks) : null;
   if (coordination?.blocking) blockers.push("仍有未解决的饮食、安全或无障碍硬冲突");
   for (const issue of review?.issues ?? []) {
     const unresolvedBlocker = issue.severity !== "P2" && (issue.status === "open" || issue.status === "accepted_risk");
@@ -138,41 +146,6 @@ function validateReview(input: unknown): Review {
   return review;
 }
 
-function insertGeneration(input: {
-  activity: ActivityRecord;
-  planVersionId: string;
-  prompt: string;
-  rawResponse?: string;
-  schemaValid: boolean;
-  businessValid: boolean;
-  durationMs: number;
-  status: "success" | "failed";
-  error?: string;
-  requestId?: string;
-}): string {
-  const id = randomUUID();
-  getDb().prepare(
-    `INSERT INTO ai_generations
-     (id, activity_id, brief_version, plan_version_id, kind, prompt, raw_response, schema_valid, business_valid, duration_ms, status, error, request_id, created_at)
-     VALUES (?, ?, ?, ?, 'red_team', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(
-    id,
-    input.activity.id,
-    input.activity.currentBriefVersion,
-    input.planVersionId,
-    input.prompt,
-    input.rawResponse ?? null,
-    input.schemaValid ? 1 : 0,
-    input.businessValid ? 1 : 0,
-    input.durationMs,
-    input.status,
-    input.error ?? null,
-    input.requestId ?? null,
-    new Date().toISOString(),
-  );
-  return id;
-}
-
 export async function generateReviewForActivity(
   activity: ActivityRecord,
   client: RedTeamAiClient,
@@ -180,7 +153,7 @@ export async function generateReviewForActivity(
   assertActivityEditable(activity);
   const version = getCurrentPlanVersion(activity);
   if (!version) throw new HttpError("请先选择一个候选方案", 409);
-  const coordination = coordinatePlan(version.plan, getPreferenceSummary(activity.id));
+  const coordination = coordinatePlan(version.plan, getPreferenceSummary(activity.id), version.hardConflictLinks);
   const prompt = buildRedTeamPrompt({ brief: activity.brief, plan: version.plan, review: coordination });
   const startedAt = Date.now();
   let rawResponse: string | undefined;
@@ -200,9 +173,10 @@ export async function generateReviewForActivity(
     const now = new Date().toISOString();
 
     inTransaction(() => {
-      insertGeneration({
+      insertAiGeneration({
         activity,
         planVersionId: version.id,
+        kind: "red_team",
         prompt: result.prompt,
         rawResponse,
         schemaValid,
@@ -237,9 +211,10 @@ export async function generateReviewForActivity(
       requestId = error.requestId ?? requestId;
     }
     const message = error instanceof Error ? error.message : "红队评审失败";
-    insertGeneration({
+    insertAiGeneration({
       activity,
       planVersionId: version.id,
+      kind: "red_team",
       prompt,
       rawResponse,
       schemaValid,

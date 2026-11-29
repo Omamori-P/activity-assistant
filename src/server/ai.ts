@@ -14,6 +14,10 @@ export interface RedTeamAiClient {
   reviewPlan(input: { brief: Brief; plan: Plan; review: unknown }): Promise<AiGenerationResult>;
 }
 
+export interface PlanAdjustmentAiClient {
+  adjustPlan(input: { brief: Brief; plan: Plan; preferences: unknown }): Promise<AiGenerationResult>;
+}
+
 export class AiGenerationError extends Error {
   constructor(
     message: string,
@@ -109,6 +113,26 @@ export function buildRedTeamPrompt(input: { brief: Brief; plan: Plan; review: un
   ].join("\n\n");
 }
 
+export function buildPlanAdjustmentPrompt(input: { brief: Brief; plan: Plan; preferences: unknown }): string {
+  return [
+    "你是校园活动方案调整助手。请基于当前选定方案和偏好汇总提出一份完整调整建议，不得直接改变方案类型，也不得虚构外部事实。",
+    "预算只使用物料、餐饮、场地、奖品、交通、预备金六类；预备金必须按非预备金小计的 10% 计算，含预备金总价不得超过活动预算。",
+    "每条硬冲突都必须有一条 hardConflictLinks 关联到建议方案中的风险动作 id；无法满足时放入 unresolvedConstraints，且不得声称已解决。",
+    "区分可执行安排与残余风险：采购前人工核验、使用安全替代品或取消相关环节都属于可满足安排，此时 unresolvedConstraints 必须为空；只有当前简报约束下不存在任何可执行安排时才列入 unresolvedConstraints。",
+    "保留原方案优化目标，优先回应多数偏好，同时为偏好接近或少数偏好提供可执行替代安排。",
+    "只返回 JSON，不要 Markdown。结构契约：",
+    JSON.stringify({
+      plan: outputContract.plans[0],
+      changeSummary: "逐项说明改动及理由",
+      unresolvedConstraints: [],
+      hardConflictLinks: [{ conflictKey: "conflict-1", riskId: "风险动作 id" }],
+    }, null, 2),
+    `活动简报：${JSON.stringify(input.brief)}`,
+    `当前方案：${JSON.stringify(input.plan)}`,
+    `偏好汇总：${JSON.stringify(input.preferences)}`,
+  ].join("\n\n");
+}
+
 abstract class DeepSeekJsonClient {
   protected readonly fetchImpl: typeof fetch;
   protected readonly baseUrl: string;
@@ -195,5 +219,12 @@ export class DeepSeekRedTeamAiClient extends DeepSeekJsonClient implements RedTe
   async reviewPlan(input: { brief: Brief; plan: Plan; review: unknown }): Promise<AiGenerationResult> {
     if (!this.apiKey) throw new AiGenerationError("未配置 DEEPSEEK_API_KEY，无法调用 AI");
     return this.request(buildRedTeamPrompt(input));
+  }
+}
+
+export class DeepSeekPlanAdjustmentAiClient extends DeepSeekJsonClient implements PlanAdjustmentAiClient {
+  async adjustPlan(input: { brief: Brief; plan: Plan; preferences: unknown }): Promise<AiGenerationResult> {
+    if (!this.apiKey) throw new AiGenerationError("未配置 DEEPSEEK_API_KEY，无法调用 AI");
+    return this.request(buildPlanAdjustmentPrompt(input));
   }
 }

@@ -8,4 +8,5 @@ data
 *.log
 *.tsbuildinfo
 test-results
+backups
 .DS_Store

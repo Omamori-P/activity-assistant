@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { closeDb, getDb } from "@/server/db";
+import type { Plan } from "@/server/schemas";
 import { openAiResponse, validPlansPayload } from "./ai-fixtures";
 import { validBrief } from "./fixtures";
 
@@ -27,7 +28,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  getDb().exec("DELETE FROM preference_responses; DELETE FROM ai_generations; DELETE FROM plans; DELETE FROM brief_versions; DELETE FROM activities;");
+  getDb().exec("DELETE FROM preference_responses; DELETE FROM plan_adjustments; DELETE FROM preference_snapshots; DELETE FROM ai_generations; DELETE FROM red_team_reviews; DELETE FROM final_packs; DELETE FROM plan_versions; DELETE FROM plans; DELETE FROM brief_versions; DELETE FROM activities;");
 });
 
 afterEach(() => {
@@ -89,6 +90,39 @@ describe("工单 06：方案选择与版本管理", () => {
     expect(savedBody.history[0].plan.name).toBe("三人成队");
   });
 
+  it("风险动作重排且省略 ID 时按动作内容保留原关联身份", async () => {
+    const created = await createActivityWithPlans();
+    const selected = await planVersionPOST(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind: "高参与版" }),
+    }), context(created.organizerToken));
+    const current = (await selected.json()).current;
+    const seeded = await planVersionPUT(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        ...current.plan,
+        risks: [
+          { trigger: "饮食限制", action: "核对配料表并替换含花生食品", owner: "组织者" },
+          { trigger: "无障碍需求", action: "清空通道并设置低位任务桌", owner: "组织者" },
+        ],
+      }),
+    }), context(created.organizerToken));
+    expect(seeded.status).toBe(200);
+    const seededBody = await seeded.json();
+    const originalIds = new Map(seededBody.current.plan.risks.map((risk: { action: string; id: string }) => [risk.action, risk.id]));
+    const reordered: Array<Omit<Plan["risks"][number], "id">> = [...seededBody.current.plan.risks].reverse().map(({ id: _id, ...risk }: Plan["risks"][number]) => risk);
+    const saved = await planVersionPUT(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...current.plan, risks: reordered }),
+    }), context(created.organizerToken));
+    expect(saved.status).toBe(200);
+    const risks = (await saved.json()).current.plan.risks as Array<{ action: string; id: string }>;
+    expect(risks.map((risk) => risk.id)).toEqual(reordered.map((risk: { action: string }) => originalIds.get(risk.action)));
+  });
+
   it("样本不足时不把最高项表述为多数偏好", async () => {
     const created = await createActivityWithPlans();
     await planVersionPOST(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`, {
@@ -133,11 +167,11 @@ describe("工单 06：方案选择与版本管理", () => {
       ...selectedBody.current.plan,
       risks: [{ trigger: "饮食与无障碍", action: "仅确认花生过敏和需要无障碍通道", owner: "组织者" }],
     };
-    await planVersionPUT(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`, {
+    expect((await planVersionPUT(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(misleadingPlan),
-    }), context(created.organizerToken));
+    }), context(created.organizerToken))).status).toBe(422);
 
     const response = await planVersionGET(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`), context(created.organizerToken));
     const body = await response.json();
@@ -152,14 +186,34 @@ describe("工单 06：方案选择与版本管理", () => {
     const resolvedPlan = {
       ...misleadingPlan,
       risks: [
-        { trigger: "饮食限制", action: "已满足：花生过敏", owner: "组织者" },
-        { trigger: "无障碍需求", action: "已满足：需要无障碍通道", owner: "组织者" },
+        { id: "risk-diet", trigger: "饮食限制", action: "核对配料表并替换含花生食品", owner: "组织者" },
+        { id: "risk-access", trigger: "无障碍需求", action: "清空通道并设置低位任务桌", owner: "组织者" },
       ],
     };
+    const partialLinks = [{
+      conflictId: body.coordination.hardConflicts.find((conflict: { type: string }) => conflict.type === "饮食限制").conflictId,
+      responseId: body.coordination.hardConflicts.find((conflict: { type: string }) => conflict.type === "饮食限制").responseId,
+      riskId: "risk-diet",
+    }];
+    expect((await planVersionPUT(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ plan: resolvedPlan, hardConflictLinks: partialLinks }),
+    }), context(created.organizerToken))).status).toBe(422);
+    const partial = await planVersionGET(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`), context(created.organizerToken));
+    const partialState = await partial.json();
+    expect(partialState.coordination.blocking).toBe(true);
+    expect(partialState.coordination.hardConflicts.map((conflict: { addressed: boolean }) => conflict.addressed)).toEqual([false, false]);
+
+    const hardConflictLinks = body.coordination.hardConflicts.map((conflict: { conflictId: string; responseId: string; type: string }) => ({
+      conflictId: conflict.conflictId,
+      responseId: conflict.responseId,
+      riskId: conflict.type === "饮食限制" ? "risk-diet" : "risk-access",
+    }));
     await planVersionPUT(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`, {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(resolvedPlan),
+      body: JSON.stringify({ plan: resolvedPlan, hardConflictLinks }),
     }), context(created.organizerToken));
     const resolved = await planVersionGET(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`), context(created.organizerToken));
     expect((await resolved.json()).coordination.blocking).toBe(false);

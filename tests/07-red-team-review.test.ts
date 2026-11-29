@@ -13,7 +13,9 @@ process.env.DEEPSEEK_API_KEY = "test-key";
 let createActivityPOST: typeof import("../app/api/activities/route").POST;
 let plansPOST: typeof import("../app/api/activities/[organizerToken]/plans/route").POST;
 let planVersionPOST: typeof import("../app/api/activities/[organizerToken]/plan-version/route").POST;
+let planVersionGET: typeof import("../app/api/activities/[organizerToken]/plan-version/route").GET;
 let planVersionPUT: typeof import("../app/api/activities/[organizerToken]/plan-version/route").PUT;
+let preferencesPOST: typeof import("../app/api/activities/[organizerToken]/preferences/route").POST;
 let reviewsGET: typeof import("../app/api/activities/[organizerToken]/reviews/route").GET;
 let reviewsPOST: typeof import("../app/api/activities/[organizerToken]/reviews/route").POST;
 let issuePATCH: typeof import("../app/api/activities/[organizerToken]/reviews/[issueId]/route").PATCH;
@@ -21,7 +23,8 @@ let issuePATCH: typeof import("../app/api/activities/[organizerToken]/reviews/[i
 beforeAll(async () => {
   ({ POST: createActivityPOST } = await import("../app/api/activities/route"));
   ({ POST: plansPOST } = await import("../app/api/activities/[organizerToken]/plans/route"));
-  ({ POST: planVersionPOST, PUT: planVersionPUT } = await import("../app/api/activities/[organizerToken]/plan-version/route"));
+  ({ POST: planVersionPOST, GET: planVersionGET, PUT: planVersionPUT } = await import("../app/api/activities/[organizerToken]/plan-version/route"));
+  ({ POST: preferencesPOST } = await import("../app/api/activities/[organizerToken]/preferences/route"));
   ({ GET: reviewsGET, POST: reviewsPOST } = await import("../app/api/activities/[organizerToken]/reviews/route"));
   ({ PATCH: issuePATCH } = await import("../app/api/activities/[organizerToken]/reviews/[issueId]/route"));
 });
@@ -94,6 +97,17 @@ describe("工单 07：AI 红队评审与问题处理", () => {
 
   it("P0/P1 不能接受风险，P2 填写原因后才可接受", async () => {
     const created = await createSelectedActivity();
+    expect((await preferencesPOST(new Request(`http://localhost/api/activities/${created.organizerToken}/preferences`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ open: false }),
+    }), context(created.organizerToken))).status).toBe(200);
+    const version = await planVersionGET(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`), context(created.organizerToken));
+    expect((await planVersionPUT(new Request(`http://localhost/api/activities/${created.organizerToken}/plan-version`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ plan: (await version.json()).current.plan }),
+    }), context(created.organizerToken))).status).toBe(200);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(openAiResponse(JSON.stringify(validReviewPayload()))));
     const generated = await reviewsPOST(new Request(`http://localhost/api/activities/${created.organizerToken}/reviews`, {
       method: "POST",

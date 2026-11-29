@@ -3,6 +3,8 @@ import { getDb } from "@/server/db";
 import { HttpError } from "@/server/http";
 import { preferenceAnswersSchema, type PreferenceAnswers } from "@/server/schemas";
 import { hashBrowserId } from "@/server/tokens";
+import { randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 
 interface PreferenceRow {
   id: string;
@@ -28,7 +30,7 @@ export interface PreferenceSummary {
   total: number;
   sampleSufficient: boolean;
   dimensions: PreferenceDimensionStat[];
-  hardConflicts: Array<{ responseId: string; type: string; text: string }>;
+  hardConflicts: Array<{ conflictId: string; responseId: string; type: string; text: string }>;
   softConflicts: Array<{ dimension: string; reason: string }>;
 }
 
@@ -127,16 +129,21 @@ export function getPreferenceSummary(activityId: string): PreferenceSummary {
     buildDimension(rows, "preferredForms", "活动形式"),
   ];
   const hardConflicts: PreferenceSummary["hardConflicts"] = [];
+  const addConflict = (responseId: string, type: string, text: string) => {
+    // 限制文本变化后必须重新覆盖，不能沿用旧风险关联。
+    const conflictId = createHash("sha256").update(`${responseId}\0${type}\0${text}`).digest("hex");
+    hardConflicts.push({ conflictId, responseId, type, text });
+  };
   for (const row of rows) {
     const answers = JSON.parse(row.answers_json) as PreferenceAnswers;
     if (answers.dietaryRestrictions) {
-      hardConflicts.push({ responseId: row.id.slice(0, 8), type: "饮食限制", text: answers.dietaryRestrictions });
+      addConflict(row.id, "饮食限制", answers.dietaryRestrictions);
     }
     if (answers.unacceptableItems) {
-      hardConflicts.push({ responseId: row.id.slice(0, 8), type: "不能接受的项目", text: answers.unacceptableItems });
+      addConflict(row.id, "不能接受的项目", answers.unacceptableItems);
     }
     if (answers.accessibilityNeeds) {
-      hardConflicts.push({ responseId: row.id.slice(0, 8), type: "无障碍需求", text: answers.accessibilityNeeds });
+      addConflict(row.id, "无障碍需求", answers.accessibilityNeeds);
     }
   }
   const softConflicts = dimensions
@@ -146,6 +153,70 @@ export function getPreferenceSummary(activityId: string): PreferenceSummary {
       reason: dimension.status === "偏好接近" ? "前两名占比差距不超过 10 个百分点" : "没有选项占比超过 50%",
     }));
   return { total: rows.length, sampleSufficient: rows.length >= 3, dimensions, hardConflicts, softConflicts };
+}
+
+export interface PreferenceSnapshot {
+  id: string;
+  total: number;
+  summary: PreferenceSummary;
+  contentHash: string;
+  preferenceGeneration: number;
+  createdAt: string;
+  invalidatedAt: string | null;
+}
+
+interface PreferenceSnapshotRow {
+  id: string;
+  total: number;
+  summary_json: string;
+  content_hash: string;
+  preference_generation: number;
+  created_at: string;
+  invalidated_at: string | null;
+}
+
+export function preferenceContentHash(summary: PreferenceSummary): string {
+  return createHash("sha256").update(JSON.stringify(summary)).digest("hex");
+}
+
+function mapSnapshot(row: PreferenceSnapshotRow): PreferenceSnapshot {
+  return {
+    id: row.id,
+    total: row.total,
+    summary: JSON.parse(row.summary_json) as PreferenceSummary,
+    contentHash: row.content_hash,
+    preferenceGeneration: row.preference_generation,
+    createdAt: row.created_at,
+    invalidatedAt: row.invalidated_at,
+  };
+}
+
+export function createPreferenceSnapshot(activity: ActivityRecord): PreferenceSnapshot {
+  const summary = getPreferenceSummary(activity.id);
+  const now = new Date().toISOString();
+  const id = randomUUID();
+  getDb().prepare(
+    "INSERT INTO preference_snapshots (id, activity_id, preference_generation, total, summary_json, content_hash, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+  ).run(id, activity.id, activity.preferenceGeneration, summary.total, JSON.stringify(summary), preferenceContentHash(summary), now);
+  return mapSnapshot(getDb().prepare("SELECT * FROM preference_snapshots WHERE id = ?").get(id) as unknown as PreferenceSnapshotRow);
+}
+
+export function getPreferenceSnapshot(snapshotId: string | null, activity: ActivityRecord): PreferenceSnapshot | null {
+  if (!snapshotId) return null;
+  const row = getDb().prepare("SELECT * FROM preference_snapshots WHERE id = ? AND activity_id = ?").get(snapshotId, activity.id) as PreferenceSnapshotRow | undefined;
+  return row ? mapSnapshot(row) : null;
+}
+
+export function isPreferenceSnapshotCurrent(snapshot: PreferenceSnapshot | null, activity: ActivityRecord): boolean {
+  if (!snapshot || activity.preferencesOpen || snapshot.invalidatedAt) return false;
+  if (snapshot.preferenceGeneration !== activity.preferenceGeneration) return false;
+  return snapshot.contentHash === preferenceContentHash(getPreferenceSummary(activity.id));
+}
+
+export function invalidatePreferenceSnapshots(activityId: string): void {
+  const now = new Date().toISOString();
+  getDb().prepare("UPDATE preference_snapshots SET invalidated_at = COALESCE(invalidated_at, ?) WHERE activity_id = ? AND invalidated_at IS NULL").run(now, activityId);
+  getDb().prepare("UPDATE plan_adjustments SET status = 'stale', decided_at = ? WHERE activity_id = ? AND status = 'pending'").run(now, activityId);
 }
 
 export function participantFormOptions(activity: ActivityRecord) {
