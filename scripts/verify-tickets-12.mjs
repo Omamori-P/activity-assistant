@@ -268,20 +268,19 @@ try {
   capturePromise = captureLoop();
 
   await navigate(`${base}/`);
-  await waitFor("[...document.querySelectorAll('button')].some((item) => item.textContent.includes('一键载入完整演示'))", "首页演示按钮");
-  await clickText("一键载入完整演示");
-  await waitFor("location.pathname.startsWith('/a/') && document.body.innerText.includes('已锁定修订')", "一键演示载入");
-  const organizerPath = await evaluate("location.pathname");
+  await waitFor("[...document.querySelectorAll('button')].some((item) => item.textContent.includes('一键载入演示活动与偏好'))", "首页演示按钮");
+  await clickText("一键载入演示活动与偏好");
+  await waitFor("location.pathname.startsWith('/a/') && document.body.innerText.includes('重新开启收集') && [...document.querySelectorAll('button')].some((item) => item.textContent.trim() === '生成调整建议' && !item.disabled)", "一键演示载入到偏好关闭停点");
   assert.equal(await evaluate("document.querySelectorAll('.a-plan-table tbody tr').length"), 3);
   assert.equal(await evaluate("document.body.innerText.includes('8 / 100 份回答')"), true);
-  assert.ok(await evaluate("document.querySelectorAll('.review-issue').length >= 4"));
-  assert.equal(await evaluate("document.body.innerText.includes('P1') && document.body.innerText.includes('P2')"), true);
+  assert.equal(await evaluate("document.body.innerText.includes('已锁定修订')"), false);
+  assert.equal(await evaluate("document.body.innerText.includes('旧实验方案版本不支持读取')"), false);
+  assert.equal(await evaluate("document.querySelectorAll('.review-issue').length"), 0);
   assert.equal(await evaluate("document.body.innerText.includes('硬冲突')"), true);
-  assert.equal(await evaluate("document.querySelectorAll('.a-pack-list li').length"), 10);
   assert.equal(await evaluate("document.body.innerText.includes('合成演示数据')"), true);
   await noOverflow("合成演示桌面端");
   await screenshot("acceptance-12-demo-desktop");
-  await stage("完整合成演示", { plans: 3, preferences: 8, reviewIssues: await evaluate("document.querySelectorAll('.review-issue').length"), finalPackSections: 10 });
+  await stage("完整演示载入到偏好关闭停点", { plans: 3, preferences: 8, reviewIssues: 0, finalPackSections: 0 });
 
   const demoResponse = await lastPostBody("/api/demo");
   const participantPath = `/p/${demoResponse.participantToken}`;
@@ -291,7 +290,7 @@ try {
   assert.equal(await evaluate("document.body.innerText.includes('合成演示数据')"), true);
   await noOverflow("演示参与者移动端");
   await screenshot("acceptance-12-demo-mobile");
-  await stage("手机查看与定稿后关闭");
+  await stage("手机查看偏好关闭状态");
 
   await viewport(390, 844, true);
   await navigate(`${base}/`);
@@ -469,6 +468,7 @@ try {
     verifiedAt: new Date().toISOString(),
     realAi: true,
     syntheticDemo: true,
+    syntheticDemoStop: "preferences_closed",
     plans: 3,
     opportunityCostRows: 3,
     submittedPreferences: 1,

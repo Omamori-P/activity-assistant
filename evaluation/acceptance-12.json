@@ -1,32 +1,33 @@
 {
-  "verifiedAt": "2026-11-29T07:23:33.988Z",
+  "verifiedAt": "2026-11-29T11:40:27.854Z",
   "realAi": true,
   "syntheticDemo": true,
+  "syntheticDemoStop": "preferences_closed",
   "plans": 3,
   "opportunityCostRows": 3,
   "submittedPreferences": 1,
   "hardConflictResolved": true,
-  "reviewIssueCount": 7,
+  "reviewIssueCount": 14,
   "acceptedP2": true,
   "finalPackSections": 10,
   "exportSnapshotIdsMatch": true,
   "markdownSections": 10,
   "printPdf": {
     "path": "evaluation/demo-execution-pack.pdf",
-    "bytes": 595365
+    "bytes": 705043
   },
   "participantLinkClosed": true,
   "desktopOverflow": false,
   "mobileOverflow": false,
   "browserExceptions": 0,
   "serverErrors": 0,
-  "durationMs": 101360,
+  "durationMs": 119842,
   "video": {
     "path": "evaluation/demo-recording.webm",
-    "bytes": 2897184,
-    "frames": 413,
+    "bytes": 3411966,
+    "frames": 524,
     "fps": 5,
-    "durationMs": 82600,
+    "durationMs": 104800,
     "decodeVerified": true
   },
   "screenshots": [
@@ -41,60 +42,60 @@
   ],
   "stages": [
     {
-      "name": "完整合成演示",
-      "elapsedMs": 15001,
+      "name": "完整演示载入到偏好关闭停点",
+      "elapsedMs": 9428,
       "plans": 3,
       "preferences": 8,
-      "reviewIssues": 4,
-      "finalPackSections": 10
+      "reviewIssues": 0,
+      "finalPackSections": 0
     },
     {
-      "name": "手机查看与定稿后关闭",
-      "elapsedMs": 16742
+      "name": "手机查看偏好关闭状态",
+      "elapsedMs": 11116
     },
     {
       "name": "手机创建简报",
-      "elapsedMs": 18495
+      "elapsedMs": 12927
     },
     {
       "name": "真实 AI 生成三方案",
-      "elapsedMs": 53347,
+      "elapsedMs": 63949,
       "opportunityCostRows": 3
     },
     {
       "name": "手机匿名提交偏好",
-      "elapsedMs": 55736,
+      "elapsedMs": 65985,
       "dietaryConflict": true
     },
     {
       "name": "组织者接收偏好信号",
-      "elapsedMs": 57389,
+      "elapsedMs": 67357,
       "responses": 1
     },
     {
       "name": "偏好收集关闭",
-      "elapsedMs": 57639
+      "elapsedMs": 67790
     },
     {
       "name": "方案修订解决硬冲突",
-      "elapsedMs": 58261,
+      "elapsedMs": 68448,
       "version": 2,
       "conflictLink": true
     },
     {
       "name": "真实 AI 红队评审",
-      "elapsedMs": 90490,
-      "issueCount": 7
+      "elapsedMs": 103735,
+      "issueCount": 14
     },
     {
       "name": "红队问题闭环",
-      "elapsedMs": 93775,
-      "issueCount": 7,
+      "elapsedMs": 110077,
+      "issueCount": 14,
       "acceptedP2": true
     },
     {
       "name": "定稿与一致导出",
-      "elapsedMs": 94054,
+      "elapsedMs": 110381,
       "sections": 10,
       "exports": [
         "web",
@@ -104,12 +105,12 @@
     },
     {
       "name": "打印样式与 PDF 导出",
-      "elapsedMs": 95532,
-      "pdfBytes": 595365
+      "elapsedMs": 111789,
+      "pdfBytes": 705043
     },
     {
       "name": "桌面手机导出与链接关闭",
-      "elapsedMs": 96849
+      "elapsedMs": 113409
     }
   ]
 }

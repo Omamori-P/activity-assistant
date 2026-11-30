@@ -25,7 +25,7 @@ export function DemoButton() {
 
   return (
     <div className="stack" style={{ marginTop: 14 }}>
-      <button className="primary-button" type="button" onClick={loadDemo} disabled={busy}>{busy ? "正在准备合成演示…" : "一键载入完整演示"}</button>
+      <button className="primary-button" type="button" onClick={loadDemo} disabled={busy}>{busy ? "正在准备合成演示…" : "一键载入演示活动与偏好"}</button>
       {error ? <div className="form-error" role="alert">{error}</div> : null}
     </div>
   );

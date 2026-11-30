@@ -134,6 +134,18 @@ async function setInputValue(selector, value) {
   await evaluate(`(() => { const input = document.querySelector(${JSON.stringify(selector)}); if (!input) throw new Error('未找到输入框'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, ${JSON.stringify(value)}); input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 }
 
+async function coverAllConflicts() {
+  const total = await evaluate(`document.querySelectorAll('.conflict-card').length`);
+  if (!total) throw new Error("合成演示缺少硬冲突覆盖验收数据");
+  while (await evaluate(`document.querySelectorAll('.conflict-card.covered').length`) < total) {
+    const covered = await evaluate(`document.querySelectorAll('.conflict-card.covered').length`);
+    await evaluate(`(() => { const card = document.querySelector('.conflict-card:not(.covered)'); const select = card.querySelector('select'); const option = [...select.options].find((item) => item.value); if (!option) throw new Error('没有可选风险动作'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, option.value); select.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
+    await clickSelector('.conflict-card:not(.covered) .conflict-actions .secondary-button', "确认硬冲突覆盖");
+    await waitFor(`document.querySelectorAll('.conflict-card.covered').length === ${covered + 1}`);
+  }
+  return total;
+}
+
 async function generateAdjustment() {
   let lastError = "";
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -157,11 +169,9 @@ try {
   const token = demo.organizerToken;
   await viewport(1440, 1000);
   await navigate(`/a/${token}`);
-  await waitFor(`document.body.innerText.includes('三种方案，三种代价') && document.body.innerText.includes('当前 v2')`, 60000);
+  await waitFor(`document.body.innerText.includes('三种方案，三种代价') && document.body.innerText.includes('当前 v1') && document.body.innerText.includes('8 / 100 份回答')`, 60000);
   if (await evaluate(`Boolean(document.querySelector('#plan-details'))`)) throw new Error("仍存在 JSON 编辑器");
-  if (!await evaluate(`document.body.innerText.includes('调整版对比与机会成本') && document.body.innerText.includes('全局最低成本') && document.body.innerText.includes('最短准备')`)) throw new Error("缺少机会成本或全局基线");
-  await evaluate(`(() => { const summary = [...document.querySelectorAll('summary')].find((item) => item.textContent.trim() === '来源链与追溯'); if (!summary) throw new Error('缺少来源链入口'); summary.click(); return true; })()`);
-  await waitFor(`document.body.innerText.includes('父版本 v1') && document.body.innerText.includes('偏好快照 #')`);
+  if (await evaluate(`document.body.innerText.includes('已锁定修订') || document.body.innerText.includes('旧实验方案版本不支持读取')`)) throw new Error("一键演示未停在可编辑停点");
   await screenshot("acceptance-19-desktop");
 
   await clickText("查看「三人成队」执行细节");
@@ -171,10 +181,6 @@ try {
   await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await waitFor(`!document.querySelector('dialog.plan-detail-modal')?.open`);
   if (!await evaluate(`document.activeElement?.textContent?.includes('查看「三人成队」执行细节')`)) throw new Error("弹窗关闭后焦点未返回原按钮");
-
-  await api(`/api/activities/${token}/final-pack/revision`, { method: "POST" });
-  await navigate(`/a/${token}`);
-  await waitFor(`document.body.innerText.includes('当前 v3')`);
 
   await clickText("编辑当前方案");
   await waitFor(`Boolean(document.querySelector('form.structured-plan-form'))`);
@@ -210,27 +216,29 @@ try {
 
   await clickText("编辑当前方案");
   await waitFor(`Boolean(document.querySelector('form.structured-plan-form'))`);
-  const conflictCount = await evaluate(`document.querySelectorAll('.conflict-card').length`);
-  if (!conflictCount) throw new Error("合成演示缺少硬冲突覆盖验收数据");
+  const conflictCount = await coverAllConflicts();
   await clickSelector('.conflict-card .conflict-actions .text-button.danger', "取消首个硬冲突覆盖");
   await waitFor(`(() => { const card = document.querySelector('.conflict-card'); return card && !card.classList.contains('covered'); })()`);
   await evaluate(`(() => { const select = document.querySelector('.conflict-card:not(.covered) select'); const option = [...select.options].find((item) => item.value); if (!option) throw new Error('没有可选风险动作'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, option.value); select.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
   await clickSelector('.conflict-card:not(.covered) .conflict-actions .secondary-button', "确认硬冲突覆盖");
   await waitFor(`document.querySelectorAll('.conflict-card.covered').length === ${conflictCount} && document.querySelectorAll('.conflict-card:not(.covered)').length === 0`);
-  evidence.push("硬冲突可取消覆盖、选择风险动作并重新确认");
+  evidence.push("硬冲突可全部覆盖、取消覆盖、选择风险动作并重新确认");
 
   const originalFlow = await evaluate(`document.querySelector('input[aria-label="流程第 1 步"]').value`);
   const revisedFlow = `${originalFlow}（验收修订）`;
   await setInputValue('input[aria-label="流程第 1 步"]', revisedFlow);
   if (await evaluate(`document.querySelectorAll('input[aria-label^="流程第"]').length`) !== flowBefore) throw new Error("文本修订意外改变了流程条目数");
   await clickText("保存为新版本");
-  await waitFor(`document.body.innerText.includes('当前 v4') && !document.querySelector('form.structured-plan-form')`);
+  await waitFor(`document.body.innerText.includes('当前 v2') && !document.querySelector('form.structured-plan-form')`);
+  if (!await evaluate(`document.body.innerText.includes('调整版对比与机会成本') && document.body.innerText.includes('全局最低成本') && document.body.innerText.includes('最短准备')`)) throw new Error("缺少机会成本或全局基线");
   await evaluate(`(() => { const summary = [...document.querySelectorAll('details.trace-box > summary')].find((item) => item.textContent.includes('文本内容变化')); if (!summary) throw new Error('缺少文本内容变化入口'); summary.click(); return true; })()`);
   await waitFor(`Boolean(document.querySelector('.content-diff'))`);
   const diffText = await evaluate(`document.querySelector('.content-diff').textContent`);
   if (!diffText.includes(originalFlow) || !diffText.includes(revisedFlow)) throw new Error("相同条目数的流程文本差异未展示");
+  await evaluate(`(() => { const summary = [...document.querySelectorAll('summary')].find((item) => item.textContent.trim() === '来源链与追溯'); if (!summary) throw new Error('缺少来源链入口'); summary.click(); return true; })()`);
+  await waitFor(`document.body.innerText.includes('父版本 v1') && document.body.innerText.includes('偏好快照 #')`);
   await screenshot("acceptance-19-content-diff");
-  evidence.push("相同条目数的流程文本变化以调整前/调整后展示");
+  evidence.push("相同条目数的流程文本变化以调整前/调整后展示，来源链保留父版本与偏好快照");
 
   await clickText("开启偏好收集");
   await waitFor(`document.body.innerText.includes('偏好已变化，需重新协调') && document.body.innerText.includes('请先主动关闭偏好收集')`);
@@ -244,8 +252,8 @@ try {
   await screenshot("acceptance-19-ai-preview");
   await evaluate(`(() => { const input = document.querySelector('#edit-plan-name'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, '三人成队·AI 调整确认版'); input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
   await clickText("确认建议并生成新版本");
-  await waitFor(`document.body.innerText.includes('当前 v5') && document.body.innerText.includes('三人成队·AI 调整确认版') && !document.querySelector('form.structured-plan-form')`);
-  evidence.push("真实 AI 调整建议二次编辑、确认并生成 v5 通过");
+  await waitFor(`document.body.innerText.includes('当前 v3') && document.body.innerText.includes('三人成队·AI 调整确认版') && !document.querySelector('form.structured-plan-form')`);
+  evidence.push("真实 AI 调整建议二次编辑、确认并生成 v3 通过");
   await generateAdjustment();
   await clickText("丢弃建议");
   await waitFor(`!document.body.innerText.includes('待确认建议')`);
@@ -253,11 +261,10 @@ try {
 
   await cdp("Page.navigate", { url: "about:blank" });
   await new Promise((resolve) => setTimeout(resolve, 300));
-  await api("/api/demo?reset=1", { method: "POST" });
-  const finalDemo = await api("/api/demo", { method: "POST" });
+  const mobileDemo = await api("/api/demo", { method: "POST" });
   await viewport(390, 844);
-  await navigate(`/a/${finalDemo.organizerToken}`);
-  await waitFor(`document.body.innerText.includes('三种方案，三种代价')`);
+  await navigate(`/a/${mobileDemo.organizerToken}`);
+  await waitFor(`document.body.innerText.includes('三种方案，三种代价') && document.body.innerText.includes('当前 v1')`);
   const overflow = await evaluate(`document.documentElement.scrollWidth - window.innerWidth`);
   if (overflow > 1) throw new Error(`手机页面横向溢出 ${overflow}px`);
   await screenshot("acceptance-19-mobile");
@@ -267,28 +274,13 @@ try {
   if (modalOverflow > 1) throw new Error(`手机弹窗横向溢出 ${modalOverflow}px`);
   await screenshot("acceptance-19-detail-mobile");
   await clickText("关闭");
-  await api(`/api/activities/${finalDemo.organizerToken}/final-pack/revision`, { method: "POST" });
-  await navigate(`/a/${finalDemo.organizerToken}`);
-  await waitFor(`document.body.innerText.includes('当前 v3')`);
   await clickText("编辑当前方案");
   await waitFor(`Boolean(document.querySelector('form.structured-plan-form'))`);
   if (await evaluate(`document.documentElement.scrollWidth > window.innerWidth`)) throw new Error("手机结构化表单横向溢出");
+  await coverAllConflicts();
   await clickText("保存为新版本");
-  await waitFor(`document.body.innerText.includes('当前 v4') && !document.querySelector('form.structured-plan-form')`);
-  evidence.push("390px 手机结构化表单保存成功");
-  const unlockedPackState = await api(`/api/activities/${finalDemo.organizerToken}/final-pack`);
-  if (unlockedPackState.pack !== null || unlockedPackState.history.length !== 1) throw new Error("修订并编辑后旧执行包应仅保留在历史");
-  evidence.push("修订并编辑后旧执行包退出当前状态并保留历史");
-  await api("/api/demo?reset=1", { method: "POST" });
-  const packDemo = await api("/api/demo", { method: "POST" });
-  await navigate(`/a/${packDemo.organizerToken}/pack?print=1`);
-  await waitFor(`document.body.innerText.includes('偏好协调')`);
-  if (!await evaluate(`document.body.innerText.includes('来源链与偏好快照依据') && document.querySelectorAll('.pack-provenance li').length >= 2`)) throw new Error("执行包缺少来源链或偏好快照依据");
-  const markdown = await (await fetch(`${base}/api/activities/${packDemo.organizerToken}/final-pack/export?format=markdown`)).text();
-  if ((markdown.match(/^## \d+\./gm) ?? []).length !== 10 || !markdown.includes("来源链与偏好快照依据") || !markdown.includes("内容校验")) throw new Error("Markdown 追溯信息或十部分结构不正确");
-  const packOverflow = await evaluate(`document.documentElement.scrollWidth - window.innerWidth`);
-  if (packOverflow > 1) throw new Error(`手机执行包横向溢出 ${packOverflow}px`);
-  await screenshot("acceptance-19-pack-mobile");
+  await waitFor(`document.body.innerText.includes('当前 v2') && !document.querySelector('form.structured-plan-form')`);
+  evidence.push("390px 手机结构化表单覆盖硬冲突并保存成功");
   if (errors.length) throw new Error(`浏览器异常: ${errors.join(" | ")}`);
   const report = {
     status: "passed",
