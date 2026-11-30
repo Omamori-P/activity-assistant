@@ -9,4 +9,7 @@ data
 *.tsbuildinfo
 test-results
 backups
+.desktop-build
+desktop/dist
+release
 .DS_Store
