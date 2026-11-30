@@ -34,6 +34,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
@@ -184,6 +186,33 @@ describe("工单 07：AI 红队评审与问题处理", () => {
     expect(body.latestReview.id).toBe(review.id);
     expect(body.latestReview.valid).toBe(false);
     expect(body.readiness.canFinalize).toBe(false);
+  });
+
+  it("红队评审响应超过 60 秒但低于 120 秒时仍能成功", async () => {
+    const created = await createSelectedActivity();
+    vi.useFakeTimers();
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((delay) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException("The operation was aborted due to timeout", "TimeoutError")), delay);
+      return controller.signal;
+    });
+    const fetchMock = vi.fn((_url: string | URL | Request, init?: RequestInit) => new Promise<Response>((resolve, reject) => {
+      const timer = setTimeout(() => resolve(openAiResponse(JSON.stringify(validReviewPayload()), "slow-review-request")), 65_000);
+      init?.signal?.addEventListener("abort", () => {
+        clearTimeout(timer);
+        reject(init.signal?.reason);
+      }, { once: true });
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const pendingResponse = reviewsPOST(new Request(`http://localhost/api/activities/${created.organizerToken}/reviews`, {
+      method: "POST",
+    }), context(created.organizerToken));
+    await vi.advanceTimersByTimeAsync(125_000);
+    const response = await pendingResponse;
+    expect(response.status, JSON.stringify(await response.clone().json())).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect((await response.json()).review.issues).toHaveLength(4);
   });
 
   it("AI 输出非法时重试一次并保留失败记录", async () => {

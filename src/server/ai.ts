@@ -216,6 +216,10 @@ export class DeepSeekPlanAiClient extends DeepSeekJsonClient implements PlanAiCl
 }
 
 export class DeepSeekRedTeamAiClient extends DeepSeekJsonClient implements RedTeamAiClient {
+  constructor(options: DeepSeekOptions = {}) {
+    super({ timeoutMs: 120_000, ...options });
+  }
+
   async reviewPlan(input: { brief: Brief; plan: Plan; review: unknown }): Promise<AiGenerationResult> {
     if (!this.apiKey) throw new AiGenerationError("未配置 DEEPSEEK_API_KEY，无法调用 AI");
     return this.request(buildRedTeamPrompt(input));
