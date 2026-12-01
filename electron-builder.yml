@@ -1,0 +1,31 @@
+appId: com.activityplanner.desktop
+productName: AI 活动策划助手
+directories:
+  output: release
+  buildResources: desktop/assets
+files:
+  - desktop/dist/**/*
+  - package.json
+extraResources:
+  - from: .desktop-build/runtime
+    to: runtime
+  - from: .desktop-build/server
+    to: server
+  - from: desktop/assets/icon.png
+    to: icon.png
+asar: true
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: desktop/assets/icon.ico
+  artifactName: AI-Activity-Planner-Setup-${version}.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  runAfterFinish: false
+  deleteAppDataOnUninstall: false
+  shortcutName: AI 活动策划助手

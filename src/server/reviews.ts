@@ -62,20 +62,107 @@ interface IssueRow {
   resolution_note: string;
 }
 
+const reviewTextLabels: Record<string, string> = {
+  name: "活动名称",
+  dateTime: "活动时间",
+  type: "活动类型",
+  goal: "活动目标",
+  participantCount: "参与人数",
+  budget: "总预算",
+  durationHours: "活动时长",
+  venueType: "场地类型",
+  preparationDays: "准备天数",
+  organizerCount: "组织者人数",
+  candidateTimes: "候选时间",
+  dietaryNeeds: "饮食需求",
+  accessibilityNeeds: "无障碍需求",
+  unacceptableItems: "不可接受事项",
+  otherConstraints: "其他限制",
+  brief: "活动简报",
+  plan: "活动方案",
+  review: "偏好协调结论",
+  kind: "方案类型",
+  theme: "活动主题",
+  suitableFor: "适用场景",
+  flow: "活动流程",
+  participationThreshold: "参与门槛",
+  prepHours: "准备时间",
+  totalBudget: "方案总价",
+  budgetItems: "预算明细",
+  category: "费用类别",
+  quantity: "数量",
+  unitPrice: "单价",
+  materials: "物料清单",
+  tasks: "分工任务",
+  title: "任务名称",
+  owner: "负责人",
+  deadline: "截止时间",
+  deliverable: "交付物",
+  risks: "风险预案",
+  id: "编号",
+  trigger: "触发条件",
+  action: "应对动作",
+  opportunityCost: "机会成本",
+  benefit: "收益",
+  sacrifice: "牺牲",
+  needsVerification: "待核实事项",
+  summary: "总体结论",
+  perspective: "评审视角",
+  description: "具体风险",
+  severity: "严重程度",
+  rationale: "判断依据",
+  recommendation: "修改建议",
+  blocking: "是否阻断定稿",
+  status: "处理状态",
+  resolutionNote: "处理说明",
+  availableTimes: "可参加时间",
+  preferredForms: "偏好形式",
+  dietaryRestrictions: "饮食限制",
+  notes: "补充说明",
+  hardConflictLinks: "硬冲突关联",
+  conflictId: "冲突编号",
+  responseId: "回答编号",
+  riskId: "风险编号",
+  conflictKey: "冲突键",
+  changeSummary: "改动说明",
+  unresolvedConstraints: "未解决约束",
+};
+
+function humanizeReviewText(value: string): string {
+  let text = value.trim();
+  text = text.replace(/`([^`]+)`/g, (_match, token: string) => {
+    const field = token.split(".").pop() ?? token;
+    return reviewTextLabels[field] ?? token;
+  });
+  text = text.replace(/\b(?:[A-Za-z_$][\w$]*\.)+([A-Za-z_$][\w$]*)\b/g, (match, field: string) => reviewTextLabels[field] ?? match);
+  for (const [field, label] of Object.entries(reviewTextLabels)) {
+    text = text.replace(new RegExp(`\\b${field}\\b`, "g"), label);
+  }
+  return text
+    .replace(/待核实事项\s*(?:为|是|=|:|：)\s*true\b/gi, "需要人工核实")
+    .replace(/待核实事项\s*(?:为|是|=|:|：)\s*false\b/gi, "无需人工核实")
+    .replace(/是否阻断定稿\s*(?:为|是|=|:|：)\s*true\b/gi, "会阻断定稿")
+    .replace(/是否阻断定稿\s*(?:为|是|=|:|：)\s*false\b/gi, "不会阻断定稿")
+    .replace(/处理状态\s*(?:为|是|=|:|：)\s*open\b/gi, "待处理")
+    .replace(/处理状态\s*(?:为|是|=|:|：)\s*resolved\b/gi, "已解决")
+    .replace(/处理状态\s*(?:为|是|=|:|：)\s*accepted_risk\b/gi, "已接受风险")
+    .replace(/准备时间\s*(?:为|是|=|:|：)?\s*(\d+(?:\.\d+)?)(\s*小时)?/gi, (_match, hours: string, unit?: string) => unit ? `准备时间 ${hours}${unit}` : `准备时间 ${hours} 小时`);
+}
+
 function mapReview(row: ReviewRow, issueRows: IssueRow[]): PlanReview {
   return {
     id: row.id,
     planVersionId: row.plan_version_id,
-    summary: row.summary,
+    summary: humanizeReviewText(row.summary),
     valid: row.valid === 1,
     createdAt: row.created_at,
     issues: issueRows.map((issue) => ({
       id: issue.id,
       perspective: issue.perspective,
-      description: issue.description,
+      description: humanizeReviewText(issue.description),
       severity: issue.severity,
-      rationale: issue.rationale,
-      recommendation: issue.recommendation,
+      rationale: humanizeReviewText(issue.rationale),
+      recommendation: humanizeReviewText(issue.recommendation),
       blocking: issue.blocking === 1,
       needsVerification: issue.needs_verification === 1,
       status: issue.status,
@@ -143,7 +230,16 @@ function validateReview(input: unknown): Review {
   if (review.issues.some((issue) => issue.status !== "open" || issue.resolutionNote !== "")) {
     throw new HttpError("AI 生成的评审问题必须为未处理状态", 422);
   }
-  return review;
+  return {
+    ...review,
+    summary: humanizeReviewText(review.summary),
+    issues: review.issues.map((issue) => ({
+      ...issue,
+      description: humanizeReviewText(issue.description),
+      rationale: humanizeReviewText(issue.rationale),
+      recommendation: humanizeReviewText(issue.recommendation),
+    })),
+  };
 }
 
 export async function generateReviewForActivity(

@@ -92,6 +92,7 @@ export function buildRedTeamPrompt(input: { brief: Brief; plan: Plan; review: un
     "每个视角至少提出一项问题。P0 表示安全、违法、隐私、歧视等必须阻断的风险，P1 表示预算超支、关键资源不足、流程不可执行等重要风险，P2 表示体验或执行优化类可接受风险。",
     "P0/P1 的 blocking 必须为 true，P2 必须为 false。所有问题初始 status 为 open、resolutionNote 为空。",
     "不得虚构场地可订、学校政策、联系人或精确价格；无法确认的外部事实必须标记 needsVerification 为 true，并在建议中写明需人工核实。",
+    "所有面向用户的中文文本必须使用自然语言，禁止出现 JSON 字段名、变量名或参数名、代码表达式或反引号；例如不得写 prepHours、needsVerification、blocking=true，应写“准备时间 3.5 小时”“有三项外部事实需要人工核实”“该问题会阻断定稿”。",
     "只返回 JSON，不要 Markdown。结构契约：",
     JSON.stringify({
       summary: "总体结论",
@@ -150,7 +151,7 @@ abstract class DeepSeekJsonClient {
     this.retries = options.retries ?? 1;
   }
 
-  protected async request(prompt: string): Promise<AiGenerationResult> {
+  protected async request(prompt: string, options: { disableThinking?: boolean } = {}): Promise<AiGenerationResult> {
     let lastError: unknown;
     let lastRaw: string | undefined;
     let lastRequestId: string | undefined;
@@ -171,6 +172,7 @@ abstract class DeepSeekJsonClient {
             ],
             response_format: { type: "json_object" },
             stream: false,
+            ...(options.disableThinking ? { thinking: { type: "disabled" } } : {}),
           }),
           signal: AbortSignal.timeout(this.timeoutMs),
         });
@@ -216,9 +218,13 @@ export class DeepSeekPlanAiClient extends DeepSeekJsonClient implements PlanAiCl
 }
 
 export class DeepSeekRedTeamAiClient extends DeepSeekJsonClient implements RedTeamAiClient {
+  constructor(options: DeepSeekOptions = {}) {
+    super({ timeoutMs: 120_000, ...options });
+  }
+
   async reviewPlan(input: { brief: Brief; plan: Plan; review: unknown }): Promise<AiGenerationResult> {
     if (!this.apiKey) throw new AiGenerationError("未配置 DEEPSEEK_API_KEY，无法调用 AI");
-    return this.request(buildRedTeamPrompt(input));
+    return this.request(buildRedTeamPrompt(input), { disableThinking: true });
   }
 }
 

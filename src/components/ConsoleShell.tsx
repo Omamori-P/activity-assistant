@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { DesktopSettings } from "./DesktopSettings";
 
 const steps = [
   { key: "brief", number: "01", label: "活动简报", href: "brief" },
@@ -63,7 +64,10 @@ export function ConsoleShell({
             <span className="prototype-flag">Activity Console</span>
             <div className="a-event">{eventName}</div>
           </div>
-          {synthetic ? <span className="synthetic">合成演示数据</span> : null}
+          <div className="button-row" style={{ justifyContent: "flex-end", flexWrap: "wrap" }}>
+            {synthetic ? <span className="synthetic">合成演示数据</span> : null}
+            <DesktopSettings />
+          </div>
         </header>
         {children}
       </main>

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { ActivityRecord } from "@/server/activities";
 import type { PreferenceSummary } from "@/server/preferences";
+import { getParticipantOrigin } from "@/lib/desktop";
 
 interface PreferenceSignalProps {
   activity: ActivityRecord;
@@ -59,7 +60,8 @@ export function PreferenceSignal({ activity, initialSummary, onPreferencesChange
   }
 
   async function copyLink() {
-    await navigator.clipboard.writeText(`${window.location.origin}/p/${activity.participantToken}`);
+    const origin = await getParticipantOrigin();
+    await navigator.clipboard.writeText(`${origin}/p/${activity.participantToken}`);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1800);
   }

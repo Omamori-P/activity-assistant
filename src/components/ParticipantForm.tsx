@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { PreferenceAnswers } from "@/server/schemas";
+import { createBrowserId } from "@/lib/browser-id";
 
 const emptyAnswers: PreferenceAnswers = {
   availableTimes: [],
@@ -16,7 +17,7 @@ function getBrowserId(): string {
   const key = "activity-planner-browser-id";
   let value = window.localStorage.getItem(key);
   if (!value) {
-    value = crypto.randomUUID();
+    value = createBrowserId();
     window.localStorage.setItem(key, value);
   }
   return value;

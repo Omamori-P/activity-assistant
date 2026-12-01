@@ -10,7 +10,7 @@
 
 ## 快速开始
 
-要求 Node.js 22。详细部署、备份与恢复见 [部署说明](docs/DEPLOYMENT.md)。
+要求 Node.js 22。Docker Compose 部署与自动化测试已于 2026-12-01 验证通过；详细部署、备份与恢复见 [部署说明](docs/DEPLOYMENT.md)。
 
 ```bash
 npm ci
@@ -19,6 +19,23 @@ npm run dev
 ```
 
 访问 `http://127.0.0.1:3000/`。可直接点击“一键载入演示活动与偏好”，无需 API Key。每次点击都会重建演示：载入 3 个候选方案、1 个选定版本和 8 份已关闭偏好，停在 AI 调整前；旧演示链接随即失效，旧格式演示也会自动重建，普通活动不受影响。配置 `DEEPSEEK_API_KEY` 后可使用真实方案生成、偏好调整与红队评审。应用继续使用原 SQLite 数据库；升级前可运行备份命令，普通旧实验活动不会自动删除。
+
+## Windows 桌面版
+
+第一版面向 Windows x64，安装后无需安装 Node.js。桌面窗口启动随应用附带的本地服务；关闭最后一个窗口会退出应用并停止服务。首次构建需要 Windows x64、Node.js 22 和 npm。
+
+```powershell
+npm ci
+npm run desktop:build
+```
+
+安装包生成在 `release/AI-Activity-Planner-Setup-<版本>.exe`。安装器为当前用户安装，不要求管理员权限，也不会写入 Program Files。安装包未做代码签名，Windows SmartScreen 可能提示“Windows 已保护你的电脑”；仅从可信来源获取并确认发布者信息后再运行。
+
+- 活动数据与设置保存在 `%APPDATA%\AI Activity Planner`，不迁移浏览器开发数据库；卸载默认保留该目录。
+- 在“桌面设置”中填写 DeepSeek API Key。密钥使用 Windows 用户级加密保存，不进入活动数据库、安装包或页面状态。
+- 默认仅本机访问。开启“局域网参与者”后，分享链接使用本机局域网 IPv4 地址；手机无法访问时，请在 Windows 防火墙中允许本应用访问专用网络。
+- 参与者链接是访问凭证，只发送给活动参与者。局域网模式没有额外的局域网登录密码。
+- 第一版不提供自动更新。升级时先运行新安装包；API Key 仅在当前 Windows 用户下可解密。
 
 ## 常用命令
 

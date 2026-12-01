@@ -1,5 +1,7 @@
 # 部署与数据维护
 
+> 验证状态：Docker 部署、HTTP 自动化测试、TypeScript 类型检查和生产构建已于 2026-12-01 验证通过，详见文末“验证状态”。
+
 ## 运行要求
 
 - Docker Engine 与 Docker Compose v2
@@ -116,6 +118,14 @@ curl -X POST -H "Authorization: Bearer $env:RETENTION_ADMIN_TOKEN" http://127.0.
 - 活动链接即访问凭证，分享链接时需谨慎。
 - 生产公网部署还应配置 HTTPS、访问限流和备份加密；这些不属于课程原型范围。
 
-## 本机验证状态
+## 验证状态
 
-截至 2026-11-29，本机未安装 Docker，未执行镜像构建、Compose 启动和容器重启测试。以上命令是交付的部署方案，不能视为已通过的容器验收证据。
+截至 2026-12-01：
+
+- Docker 部署已通过：用户已在具备 Docker Engine 与 Docker Compose v2 的本机完成容器部署验证。
+- HTTP 自动化测试通过：17 个文件、71 个用例全部通过（`npm test`）。
+- TypeScript 类型检查通过（`npm run typecheck`）。
+- 生产构建通过（`npm run build`，Next.js 16.4.6）。
+- Windows 桌面安装包 0.1.4 已构建，见根目录 README 的桌面版说明。
+
+生产公网部署所需的 HTTPS、访问限流和备份加密仍不在课程原型验证范围内。

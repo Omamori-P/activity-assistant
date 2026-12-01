@@ -1,8 +1,9 @@
 {
   "name": "activity-assistant",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "private": true,
   "type": "module",
+  "main": "desktop/dist/main.js",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -10,6 +11,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "desktop:compile": "node -e \"require('node:fs').rmSync('desktop/dist', { recursive: true, force: true })\" && tsc -p desktop/tsconfig.json",
+    "desktop:prepare": "node scripts/prepare-desktop.mjs",
+    "desktop:dev": "npm run build && npm run desktop:compile && npm run desktop:prepare && electron .",
+    "desktop:build": "npm run build && npm run desktop:compile && npm run desktop:prepare && electron-builder --win nsis --x64",
     "prototype": "node scripts/serve-prototype.mjs",
     "evaluate:ai": "node scripts/run-ai-evaluation.mjs",
     "evaluate:adjustments": "node scripts/run-adjustment-evaluation.mjs",
@@ -26,6 +31,8 @@
     "@types/node": "^22.19.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
     "typescript": "^5.9.3",
     "vitest": "5.1.2"
   }
