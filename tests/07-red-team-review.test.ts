@@ -215,6 +215,56 @@ describe("工单 07：AI 红队评审与问题处理", () => {
     expect((await response.json()).review.issues).toHaveLength(4);
   });
 
+  it("红队评审关闭思考模式以避免长响应被中断", async () => {
+    const created = await createSelectedActivity();
+    const fetchMock = vi.fn().mockResolvedValue(openAiResponse(JSON.stringify(validReviewPayload())));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await reviewsPOST(new Request(`http://localhost/api/activities/${created.organizerToken}/reviews`, {
+      method: "POST",
+    }), context(created.organizerToken));
+
+    expect(response.status).toBe(200);
+    const requestBody = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(requestBody.thinking).toEqual({ type: "disabled" });
+    expect(requestBody.response_format).toEqual({ type: "json_object" });
+  });
+
+  it("红队依据禁止字段名并改为自然语言", async () => {
+    const created = await createSelectedActivity();
+    const payload = validReviewPayload();
+    payload.issues[0].rationale = "`plan.prepHours` 为 3.5，与 3 名组织者、3 天准备期组合，任务卡需要在活动前一天完成。";
+    payload.issues[1].rationale = "`plan.needsVerification` 列明桌椅、通道和零食三项外部事实尚未核实。";
+    const fetchMock = vi.fn().mockResolvedValue(openAiResponse(JSON.stringify(payload)));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const response = await reviewsPOST(new Request(`http://localhost/api/activities/${created.organizerToken}/reviews`, {
+      method: "POST",
+    }), context(created.organizerToken));
+
+    expect(response.status).toBe(200);
+    const { review } = await response.json();
+    expect(review.issues[0].rationale).toContain("准备时间 3.5 小时");
+    expect(review.issues[1].rationale).toContain("待核实事项");
+    expect(review.issues.map((issue: { rationale: string }) => issue.rationale).join("\n")).not.toMatch(/prepHours|needsVerification|plan\.|`/);
+    const requestBody = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(requestBody.messages[1].content).toContain("禁止出现 JSON 字段名、变量名或参数名");
+  });
+
+  it("历史评审依据中的字段名在读取时也会转换为自然语言", async () => {
+    const created = await createSelectedActivity();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(openAiResponse(JSON.stringify(validReviewPayload()))));
+    const generated = await reviewsPOST(new Request(`http://localhost/api/activities/${created.organizerToken}/reviews`, {
+      method: "POST",
+    }), context(created.organizerToken));
+    const { review } = await generated.json();
+    getDb().prepare("UPDATE review_issues SET rationale = ? WHERE id = ?").run("prepHours 3.5，需要提前完成准备。", review.issues[0].id);
+
+    const response = await reviewsGET(new Request(`http://localhost/api/activities/${created.organizerToken}/reviews`), context(created.organizerToken));
+    const body = await response.json();
+    expect(body.review.issues[0].rationale).toBe("准备时间 3.5 小时，需要提前完成准备。");
+  });
+
   it("AI 输出非法时重试一次并保留失败记录", async () => {
     const created = await createSelectedActivity();
     const fetchMock = vi.fn().mockResolvedValue(openAiResponse("not-json"));

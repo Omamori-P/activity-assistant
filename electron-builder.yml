@@ -22,12 +22,10 @@ win:
   icon: desktop/assets/icon.ico
   artifactName: AI-Activity-Planner-Setup-${version}.${ext}
 nsis:
-  oneClick: false
+  oneClick: true
   perMachine: false
-  allowElevation: false
-  allowToChangeInstallationDirectory: false
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  runAfterFinish: true
+  runAfterFinish: false
   deleteAppDataOnUninstall: false
   shortcutName: AI 活动策划助手
