@@ -10,7 +10,7 @@
 
 ## 快速开始
 
-要求 Node.js 22。详细部署、备份与恢复见 [部署说明](docs/DEPLOYMENT.md)。
+要求 Node.js 22。Docker Compose 部署与自动化测试已于 2026-12-01 验证通过；详细部署、备份与恢复见 [部署说明](docs/DEPLOYMENT.md)。
 
 ```bash
 npm ci
