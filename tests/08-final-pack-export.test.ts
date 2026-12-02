@@ -21,7 +21,6 @@ let participantPUT: typeof import("../app/api/participants/[participantToken]/re
 let finalPackGET: typeof import("../app/api/activities/[organizerToken]/final-pack/route").GET;
 let finalPackPOST: typeof import("../app/api/activities/[organizerToken]/final-pack/route").POST;
 let finalPackRevisionPOST: typeof import("../app/api/activities/[organizerToken]/final-pack/revision/route").POST;
-let finalPackExportGET: typeof import("../app/api/activities/[organizerToken]/final-pack/export/route").GET;
 
 beforeAll(async () => {
   ({ POST: createActivityPOST } = await import("../app/api/activities/route"));
@@ -33,7 +32,6 @@ beforeAll(async () => {
   ({ PUT: participantPUT } = await import("../app/api/participants/[participantToken]/response/route"));
   ({ GET: finalPackGET, POST: finalPackPOST } = await import("../app/api/activities/[organizerToken]/final-pack/route"));
   ({ POST: finalPackRevisionPOST } = await import("../app/api/activities/[organizerToken]/final-pack/revision/route"));
-  ({ GET: finalPackExportGET } = await import("../app/api/activities/[organizerToken]/final-pack/export/route"));
 });
 
 beforeEach(() => {
@@ -251,7 +249,7 @@ describe("工单 08：定稿、执行包与导出", () => {
     expect((await response.json()).error).toContain(p0.id.slice(0, 8));
   });
 
-  it("Markdown 与 JSON 导出始终使用同一锁定版本和评审", async () => {
+  it("重复定稿请求返回同一锁定版本", async () => {
     const { activity } = await createReadyActivity();
     const finalized = await finalPackPOST(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack`, {
       method: "POST",
@@ -263,29 +261,6 @@ describe("工单 08：定稿、执行包与导出", () => {
     }), organizerContext(activity.organizerToken));
     expect(repeated.status, JSON.stringify(await repeated.clone().json())).toBe(200);
     expect((await repeated.json()).pack.id).toBe(pack.id);
-
-    const jsonResponse = await finalPackExportGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack/export?format=json`), organizerContext(activity.organizerToken));
-    expect(jsonResponse.headers.get("content-type")).toContain("application/json");
-    expect(jsonResponse.headers.get("content-disposition")).toContain(`activity-execution-pack-r${pack.revision}.json`);
-    const exportedJson = await jsonResponse.json();
-    expect(exportedJson.id).toBe(pack.id);
-    expect(exportedJson.planVersion.id).toBe(pack.planVersion.id);
-    expect(exportedJson.review.id).toBe(pack.review.id);
-
-    const markdownResponse = await finalPackExportGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack/export?format=markdown`), organizerContext(activity.organizerToken));
-    expect(markdownResponse.headers.get("content-type")).toContain("text/markdown");
-    const markdown = await markdownResponse.text();
-    expect(markdown.match(/^## \d+\./gm)).toHaveLength(10);
-    expect(markdown).toContain(`锁定方案 v${pack.planVersion.version}`);
-    expect(markdown).toContain(pack.review.createdAt);
-    expect(markdown).toContain(pack.sections.finalPlan.name);
-    expect(markdown).toContain("主持人改为自愿分享");
-    expect(markdown).toContain("来源链与偏好快照依据");
-    expect(markdown).toContain(`v${pack.planVersion.version}`);
-    expect(markdown).toContain(pack.sections.preferenceCoordination.preferenceSnapshot?.id.slice(0, 8));
-
-    const invalid = await finalPackExportGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack/export?format=pdf`), organizerContext(activity.organizerToken));
-    expect(invalid.status).toBe(422);
   });
 
   it("旧实验执行包缺少追溯结构时拒绝兼容读取", async () => {

@@ -19,7 +19,6 @@ export function FinalPackDocument({ pack }: { pack: FinalPack }) {
   return (
     <article className="pack-document">
       <header className="pack-document-head">
-        {pack.synthetic ? <span className="synthetic pack-synthetic">合成演示数据</span> : null}
         <p className="eyebrow">Locked execution pack</p>
         <h1>{sections.overview.name}</h1>
         <p>{sections.finalPlan.theme}</p>

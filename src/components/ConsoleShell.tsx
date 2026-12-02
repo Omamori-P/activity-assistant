@@ -18,7 +18,6 @@ interface ConsoleShellProps {
   organizerToken?: string;
   eventName?: string;
   statusLabel?: string;
-  synthetic?: boolean;
   children: React.ReactNode;
 }
 
@@ -27,7 +26,6 @@ export function ConsoleShell({
   organizerToken,
   eventName = "尚未创建活动",
   statusLabel = "草稿",
-  synthetic = false,
   children,
 }: ConsoleShellProps) {
   return (
@@ -65,7 +63,6 @@ export function ConsoleShell({
             <div className="a-event">{eventName}</div>
           </div>
           <div className="button-row" style={{ justifyContent: "flex-end", flexWrap: "wrap" }}>
-            {synthetic ? <span className="synthetic">合成演示数据</span> : null}
             <DesktopSettings />
           </div>
         </header>

@@ -77,8 +77,6 @@ export function FinalPackPanel({ organizerToken, revision, onRevisionCreated }: 
         <div className="stack" style={{ marginTop: 16 }}>
           <div className="button-row" style={{ marginTop: 0 }}>
             <Link className="primary-button" href={`/a/${organizerToken}/pack`}>查看完整执行包</Link>
-            <Link className="secondary-button" href={`/api/activities/${organizerToken}/final-pack/export?format=markdown`}>Markdown</Link>
-            <Link className="secondary-button" href={`/api/activities/${organizerToken}/final-pack/export?format=json`}>JSON</Link>
             <Link className="secondary-button" href={`/a/${organizerToken}/pack?print=1`}>打印 PDF</Link>
           </div>
           <button className="a-pack-button" type="button" disabled={busy} onClick={() => act("revision")}>{busy ? "处理中…" : "复制修订版"}</button>

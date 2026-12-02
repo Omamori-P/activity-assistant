@@ -8,6 +8,7 @@ const api: DesktopApi = {
   setLanEnabled: (enabled: boolean) => ipcRenderer.invoke("desktop:set-lan-enabled", enabled),
   getParticipantBaseUrl: () => ipcRenderer.invoke("desktop:get-participant-base-url"),
   openDataDirectory: () => ipcRenderer.invoke("desktop:open-data-directory"),
+  savePdf: (fileName: string) => ipcRenderer.invoke("desktop:save-pdf", fileName),
 };
 
 contextBridge.exposeInMainWorld("activityDesktop", api);

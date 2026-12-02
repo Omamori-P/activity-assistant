@@ -17,7 +17,7 @@ let activityDELETE: typeof import("../app/api/activities/[organizerToken]/route"
 let plansPOST: typeof import("../app/api/activities/[organizerToken]/plans/route").POST;
 let preferencesPOST: typeof import("../app/api/activities/[organizerToken]/preferences/route").POST;
 let participantGET: typeof import("../app/api/participants/[participantToken]/route").GET;
-let finalPackExportGET: typeof import("../app/api/activities/[organizerToken]/final-pack/export/route").GET;
+let finalPackGET: typeof import("../app/api/activities/[organizerToken]/final-pack/route").GET;
 let retentionPOST: typeof import("../app/api/maintenance/retention/route").POST;
 
 beforeAll(async () => {
@@ -26,7 +26,7 @@ beforeAll(async () => {
   ({ POST: plansPOST } = await import("../app/api/activities/[organizerToken]/plans/route"));
   ({ POST: preferencesPOST } = await import("../app/api/activities/[organizerToken]/preferences/route"));
   ({ GET: participantGET } = await import("../app/api/participants/[participantToken]/route"));
-  ({ GET: finalPackExportGET } = await import("../app/api/activities/[organizerToken]/final-pack/export/route"));
+  ({ GET: finalPackGET } = await import("../app/api/activities/[organizerToken]/final-pack/route"));
   ({ POST: retentionPOST } = await import("../app/api/maintenance/retention/route"));
 });
 
@@ -104,7 +104,7 @@ describe("工单 09：数据删除与保留策略", () => {
 
     const organizer = await activityGET(new Request(`http://localhost/api/activities/${activity.organizerToken}`), organizerContext(activity.organizerToken));
     const participant = await participantGET(new Request(`http://localhost/api/participants/${activity.participantToken}`, { headers: { "x-browser-id": "browser-after-delete" } }), participantContext(activity.participantToken));
-    const exported = await finalPackExportGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack/export?format=json`), organizerContext(activity.organizerToken));
+    const exported = await finalPackGET(new Request(`http://localhost/api/activities/${activity.organizerToken}/final-pack`), organizerContext(activity.organizerToken));
     expect([organizer.status, participant.status, exported.status]).toEqual([404, 404, 404]);
 
     const repeated = await activityDELETE(new Request(`http://localhost/api/activities/${activity.organizerToken}`, { method: "DELETE" }), organizerContext(activity.organizerToken));

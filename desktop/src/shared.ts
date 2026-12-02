@@ -9,6 +9,11 @@ export interface DesktopStatus {
   dataDirectory: string;
 }
 
+export interface DesktopPdfResult {
+  saved: boolean;
+  filePath?: string;
+}
+
 export interface DesktopApi {
   getStatus(): Promise<DesktopStatus>;
   saveApiKey(apiKey: string): Promise<DesktopStatus>;
@@ -16,4 +21,5 @@ export interface DesktopApi {
   setLanEnabled(enabled: boolean): Promise<DesktopStatus>;
   getParticipantBaseUrl(): Promise<string>;
   openDataDirectory(): Promise<void>;
+  savePdf(fileName: string): Promise<DesktopPdfResult>;
 }

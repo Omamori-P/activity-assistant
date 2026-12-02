@@ -96,6 +96,16 @@ function requireTrustedSender(event: IpcMainInvokeEvent): void {
   if (!isTrustedSender(event)) throw new Error("不受信任的桌面请求");
 }
 
+function pdfFileName(value: unknown): string {
+  const base = path.basename(typeof value === "string" ? value : "").replace(/\.pdf$/i, "");
+  const safe = base
+    .replace(/[<>:"/\\|?*\u0000-\u001F]/g, "-")
+    .replace(/^[. ]+/, "")
+    .replace(/[. ]+$/, "")
+    .slice(0, 80);
+  return `${safe || "执行包"}.pdf`;
+}
+
 async function createWindow(): Promise<void> {
   if (mainWindow) {
     mainWindow.show();
@@ -185,6 +195,22 @@ function registerIpc(): void {
     requireTrustedSender(event);
     await fs.mkdir(dataDirectory, { recursive: true });
     await shell.openPath(dataDirectory);
+  });
+  ipcMain.handle("desktop:save-pdf", async (event, fileName: unknown) => {
+    requireTrustedSender(event);
+    const window = BrowserWindow.fromWebContents(event.sender);
+    if (!window) throw new Error("桌面窗口不可用");
+
+    const pdf = await window.webContents.printToPDF({ printBackground: true });
+    const result = await dialog.showSaveDialog(window, {
+      title: "另存执行包 PDF",
+      defaultPath: pdfFileName(fileName),
+      filters: [{ name: "PDF 文件", extensions: ["pdf"] }],
+    });
+    if (result.canceled || !result.filePath) return { saved: false };
+
+    await fs.writeFile(result.filePath, pdf);
+    return { saved: true, filePath: result.filePath };
   });
 }
 

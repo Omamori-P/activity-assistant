@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { describePlanSource } from "@/lib/plan-source";
 import { getActivityById, type ActivityRecord } from "@/server/activities";
 import { coordinatePlan, type PlanCoordination } from "@/server/coordination";
 import { getDb, inTransaction } from "@/server/db";
@@ -8,7 +7,6 @@ import { appendPlanVersion, getCurrentPlanVersion, type PlanProvenance, type Pla
 import { getPreferenceSummary } from "@/server/preferences";
 import { invalidateActivityReviews } from "@/server/review-invalidation";
 import { getCurrentReview, getReviewReadiness, type PlanReview, type ReviewReadiness } from "@/server/reviews";
-import { finalPackSectionTitles } from "@/shared/final-pack-sections";
 import type { Plan } from "@/server/schemas";
 
 export { finalPackSectionTitles, type FinalPackSectionKey } from "@/shared/final-pack-sections";
@@ -243,102 +241,4 @@ export function createFinalPackRevision(activity: ActivityRecord): { version: Pl
   });
   const version = getCurrentPlanVersion(getActivityById(activity.id)!)!;
   return { version, activity: getActivityById(activity.id)! };
-}
-
-function markdownCell(value: unknown): string {
-  return String(value).replace(/\|/g, "\\|").replace(/\r?\n/g, "<br>");
-}
-
-export function renderFinalPackMarkdown(pack: FinalPack): string {
-  const { sections } = pack;
-  const lines = [
-    `# ${sections.overview.name} · 最终执行包`,
-    "",
-    `> 执行包修订 ${pack.revision}；锁定方案 v${pack.planVersion.version}；评审时间 ${pack.review.createdAt}；生成时间 ${pack.createdAt}`,
-    "",
-    ...(pack.synthetic ? ["> 合成演示数据", ""] : []),
-    `## 1. ${finalPackSectionTitles.overview}`,
-    "",
-    `- 活动时间：${sections.overview.dateTime.replace("T", " ")}`,
-    `- 活动类型：${sections.overview.type}`,
-    `- 活动目标：${sections.overview.goal}`,
-    `- 参与人数：${sections.overview.participantCount} 人`,
-    `- 场地类型：${sections.overview.venueType}`,
-    `- 准备周期：${sections.overview.preparationDays} 天；组织者：${sections.overview.organizerCount} 人`,
-    "",
-    `## 2. ${finalPackSectionTitles.finalPlan}`,
-    "",
-    `**${sections.finalPlan.name}**（${pack.planVersion.sourceKind} v${pack.planVersion.version}）`,
-    "",
-    sections.finalPlan.theme,
-    "",
-    ...sections.finalPlan.flow.map((step, index) => `${index + 1}. ${step}`),
-    "",
-    `## 3. ${finalPackSectionTitles.timeline}`,
-    "",
-    "| 时间 | 时长 | 环节 |",
-    "| --- | ---: | --- |",
-    ...sections.timeline.map((item) => `| ${item.startTime}—${item.endTime} | ${item.minutes} 分钟 | ${markdownCell(item.step)} |`),
-    "",
-    `## 4. ${finalPackSectionTitles.budget}`,
-    "",
-    `活动预算 ¥${sections.budget.activityBudget}；方案估算 ¥${sections.budget.planTotal}。`,
-    "",
-    "| 类别 | 项目 | 数量 | 单价 | 小计 |",
-    "| --- | --- | ---: | ---: | ---: |",
-    ...sections.budget.items.map((item) => `| ${markdownCell(item.category)} | ${markdownCell(item.name)} | ${item.quantity} | ¥${item.unitPrice} | ¥${Math.round(item.quantity * item.unitPrice * 100) / 100} |`),
-    "",
-    `## 5. ${finalPackSectionTitles.materials}`,
-    "",
-    ...sections.materials.map((item) => `- ${item}`),
-    "",
-    `## 6. ${finalPackSectionTitles.tasks}`,
-    "",
-    "| 任务 | 负责人 | 截止时间 | 交付物 |",
-    "| --- | --- | --- | --- |",
-    ...sections.tasks.map((task) => `| ${markdownCell(task.title)} | ${markdownCell(task.owner)} | ${markdownCell(task.deadline)} | ${markdownCell(task.deliverable)} |`),
-    "",
-    `## 7. ${finalPackSectionTitles.preferenceCoordination}`,
-    "",
-    sections.preferenceCoordination.summary,
-    "",
-    ...sections.preferenceCoordination.hardConflicts.map((conflict) => `- 硬冲突｜${conflict.type}｜${conflict.text}｜${conflict.addressed ? "方案已覆盖" : "未解决"}`),
-    "",
-    ...sections.preferenceCoordination.softConflicts.map((conflict) => `- 软冲突｜${conflict.dimension}｜${conflict.reason}｜少数偏好：${conflict.minority}｜替代安排：${conflict.alternative}`),
-    "",
-    "### 来源链与偏好快照依据",
-    "",
-    ...sections.preferenceCoordination.provenance.map((item) => {
-      const parent = sections.preferenceCoordination.provenance.find((candidate) => candidate.id === item.parentVersionId);
-      const source = describePlanSource(item.sourceType);
-      return `- v${item.version}｜${source}｜${parent ? `父版本 v${parent.version}` : "起点"}｜${item.createdAt}${item.adjustmentId ? `｜调整建议 #${item.adjustmentId.slice(0, 8)}` : ""}${item.preferenceSnapshotId ? `｜偏好快照 #${item.preferenceSnapshotId.slice(0, 8)}` : ""}`;
-    }),
-    "",
-    ...(sections.preferenceCoordination.preferenceSnapshot ? [
-      `- 偏好快照：#${sections.preferenceCoordination.preferenceSnapshot.id.slice(0, 8)}｜${sections.preferenceCoordination.preferenceSnapshot.total} 份回答｜第 ${sections.preferenceCoordination.preferenceSnapshot.preferenceGeneration} 代｜生成于 ${sections.preferenceCoordination.preferenceSnapshot.createdAt}`,
-      `- 内容校验：${sections.preferenceCoordination.preferenceSnapshot.contentHash}`,
-    ] : ["- 当前版本尚无偏好快照依据"]),
-    "",
-    `## 8. ${finalPackSectionTitles.redTeam}`,
-    "",
-    sections.redTeam.summary,
-    "",
-    ...sections.redTeam.issues.map((issue) => `### ${issue.severity} · ${issue.description}\n\n- 视角：${issue.perspective}\n- 依据：${issue.rationale}\n- 建议：${issue.recommendation}\n- 状态：${issue.status}\n- 处理说明：${issue.resolutionNote || "无"}${issue.needsVerification ? "\n- 需人工核实" : ""}`),
-    "",
-    `## 9. ${finalPackSectionTitles.checklist}`,
-    "",
-    ...sections.checklist.map((item) => `- [ ] ${item}`),
-    "",
-    `## 10. ${finalPackSectionTitles.notifications}`,
-    "",
-    `### 群通知`,
-    "",
-    sections.notifications.groupNotice,
-    "",
-    `### 宣传文案`,
-    "",
-    sections.notifications.promoCopy,
-    "",
-  ];
-  return lines.join("\n");
 }

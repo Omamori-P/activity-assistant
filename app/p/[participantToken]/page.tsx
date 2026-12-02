@@ -15,7 +15,6 @@ export default async function ParticipantPage({ params }: { params: Promise<{ pa
   return (
     <main style={{ width: "min(760px, calc(100% - 28px))", margin: "36px auto" }}>
       <Link href="/" className="tiny muted">← 返回首页</Link>
-      {activity.isDemo ? <div style={{ marginTop: 12 }}><span className="synthetic">合成演示数据</span></div> : null}
       <section className="a-hero" style={{ marginTop: 16 }}>
         <p className="eyebrow">Anonymous preference / 匿名偏好</p>
         <h1>{activity.brief.name}</h1>
