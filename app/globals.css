@@ -361,10 +361,10 @@ a { color: inherit; }
 
 @media print {
   .no-print, .a-sidebar, .a-topbar { display: none !important; }
-  body { background: white; }
-  .a-shell { display: block; }
-  .a-main { padding: 0; }
-  .pack-document { display: block; max-width: none; }
+  html, body { background: white !important; }
+  .a-shell { display: block; background: white; }
+  .a-main { padding: 0; background: white; }
+  .pack-document { display: block; max-width: none; background: white; }
   .pack-document-head, .pack-section { margin-bottom: 14px; border: 0; border-radius: 0; padding: 0; background: white; color: #172033; break-inside: avoid; }
   .pack-document-head p, .pack-document-head .link-box { color: #172033; background: white; border-color: #d9deea; }
   .pack-section h2 { font-size: 20px; }

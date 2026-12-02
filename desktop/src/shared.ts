@@ -9,9 +9,9 @@ export interface DesktopStatus {
   dataDirectory: string;
 }
 
-export interface DesktopPdfResult {
-  saved: boolean;
-  filePath?: string;
+export interface DesktopPrintResult {
+  printed: boolean;
+  failureReason?: string;
 }
 
 export interface DesktopApi {
@@ -21,5 +21,5 @@ export interface DesktopApi {
   setLanEnabled(enabled: boolean): Promise<DesktopStatus>;
   getParticipantBaseUrl(): Promise<string>;
   openDataDirectory(): Promise<void>;
-  savePdf(fileName: string): Promise<DesktopPdfResult>;
+  printPdf(): Promise<DesktopPrintResult>;
 }

@@ -25,7 +25,7 @@ export default async function FinalPackPage({
     <ConsoleShell activeStep="pack" organizerToken={organizerToken} eventName={activity.brief.name} statusLabel={pack ? `已定稿 · 修订 ${pack.revision}` : "尚未定稿"}>
       <div className="button-row no-print" style={{ marginTop: 0, marginBottom: 18 }}>
         <Link className="secondary-button" href={`/a/${organizerToken}#pack`}>← 返回编排台</Link>
-        {pack ? <PrintButton autoPrint={print === "1"} fileName={activity.brief.name} /> : null}
+        {pack ? <PrintButton autoPrint={print === "1"} /> : null}
       </div>
       {pack ? <FinalPackDocument pack={pack} /> : <section className="a-panel"><div className="empty-state">当前活动尚未定稿。请先完成红队问题处理，再回到编排台生成执行包。</div></section>}
     </ConsoleShell>

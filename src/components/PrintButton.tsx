@@ -5,28 +5,23 @@ import { getDesktopApi } from "@/lib/desktop";
 
 interface PrintButtonProps {
   autoPrint?: boolean;
-  fileName?: string;
 }
 
-export function PrintButton({ autoPrint = false, fileName = "执行包" }: PrintButtonProps) {
+export function PrintButton({ autoPrint = false }: PrintButtonProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [savedPath, setSavedPath] = useState("");
 
-  async function save() {
+  async function openPreview() {
     setBusy(true);
     setError("");
-    setSavedPath("");
     try {
       const desktop = getDesktopApi();
       if (!desktop) {
         window.print();
         return;
       }
-      const result = await desktop.savePdf(fileName);
-      if (result.saved && result.filePath) setSavedPath(result.filePath);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "PDF 生成失败");
+      const result = await desktop.printPdf();
+      if (!result.printed) setError(`打印预览未能打开：${result.failureReason || "未知原因"}`);
     } finally {
       setBusy(false);
     }
@@ -34,17 +29,16 @@ export function PrintButton({ autoPrint = false, fileName = "执行包" }: Print
 
   useEffect(() => {
     if (!autoPrint) return;
-    const timer = window.setTimeout(() => void save(), 250);
+    const timer = window.setTimeout(() => void openPreview(), 250);
     return () => window.clearTimeout(timer);
   }, [autoPrint]);
 
   return (
     <>
-      <button className="primary-button no-print" type="button" disabled={busy} onClick={() => void save()}>
-        {busy ? "正在生成 PDF…" : "打印 / 另存为 PDF"}
+      <button className="primary-button no-print" type="button" disabled={busy} onClick={() => void openPreview()}>
+        {busy ? "正在打开打印预览…" : "打印 / 另存为 PDF"}
       </button>
       {error ? <span className="tiny" role="alert">{error}</span> : null}
-      {savedPath ? <span className="tiny muted">已保存：{savedPath}</span> : null}
     </>
   );
 }
