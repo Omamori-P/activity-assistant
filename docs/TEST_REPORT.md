@@ -43,11 +43,13 @@
 | 15 桌面网络 | 2 | 局域网 IPv4 来源选择、本机/局域网参与者链接 |
 | 16 桌面服务 | 1 | 子进程启动、健康检查和停止后端口释放 |
 | 17 浏览器标识 | 1 | 局域网 HTTP 环境下的稳定参与者标识 |
-| 18 打印链路 | 2 | 桌面端走系统打印预览且源码无 `printToPDF`、无服务端 PDF 排版依赖 |
+| 18 打印链路 | 4 | 桌面端走系统打印预览且源码无 `printToPDF`、无服务端 PDF 排版依赖、PDF 文件名取活动名并清洗非法字符 |
 
 2026-12-01 移除 Markdown/JSON 导出后的回归完整命令输出：`Test Files 17 passed (17)`、`Tests 71 passed (71)`，Duration `36.03s`。2026-12-02 完成文档与桌面 PDF 生成链路收尾后复跑，结果仍为 17 个文件、71 个用例全部通过，Duration `33.24s`；类型检查与生产构建同步通过，构建路由不再包含 `/api/activities/[organizerToken]/final-pack/export`。
 
 2026-12-02 桌面端 PDF 改为系统打印预览后，新增 `tests/18-pack-print-preview.test.ts`：`npx vitest run tests/18-pack-print-preview.test.ts` 输出 `Test Files 1 passed (1)`、`Tests 2 passed (2)`，Duration `1.17s`；`npx tsc --noEmit` 与 `npx tsc -p desktop/tsconfig.json --noEmit` 退出码均为 0。全量回归未在本次改动后复跑。
+
+2026-12-02 打印文件名改为活动名后，`tests/18-pack-print-preview.test.ts` 增至 4 个用例（新增清洗函数与页面接线断言），`npx vitest run tests/18-pack-print-preview.test.ts` 输出 `Tests 4 passed (4)`；`npx tsc --noEmit` 退出码 0、错误 0 条。端到端在临时数据库 dev 服务上以活动名 `2026 秋季社团/迎新"晚会":复盘` 创建活动，`GET /a/<组织者令牌>/pack` 返回 200 且 `<title>2026 秋季社团-迎新-晚会-复盘</title>`，首页标题仍为 `AI 活动策划助手`；验证后服务已停止、端口 33210 不再响应。全量回归未在本次改动后复跑。
 
 ## 真实 AI 评测
 

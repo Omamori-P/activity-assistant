@@ -35,7 +35,7 @@ npm run desktop:build
 - 在“桌面设置”中填写 DeepSeek API Key。密钥使用 Windows 用户级加密保存，不进入活动数据库、安装包或页面状态。
 - 默认仅本机访问。开启“局域网参与者”后，分享链接使用本机局域网 IPv4 地址；手机无法访问时，请在 Windows 防火墙中允许本应用访问专用网络。
 - 参与者链接是访问凭证，只发送给活动参与者。局域网模式没有额外的局域网登录密码。
-- 执行包页面的“打印 / 另存为 PDF”调用 Windows 打印预览；在预览里选择“Microsoft Print to PDF”即可另存 PDF，不使用 Electron 原生 PDF 生成。
+- 执行包页面的“打印 / 另存为 PDF”调用 Windows 打印预览；在预览里选择“Microsoft Print to PDF”即可另存 PDF，默认文件名为活动名称（活动名中的文件名非法字符会自动替换），不使用 Electron 原生 PDF 生成。
 - 第一版不提供自动更新。升级时先运行新安装包；API Key 仅在当前 Windows 用户下可解密。
 
 ## 常用命令

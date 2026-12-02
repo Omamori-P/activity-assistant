@@ -1,12 +1,26 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConsoleShell } from "@/components/ConsoleShell";
 import { FinalPackDocument } from "@/components/FinalPackDocument";
 import { PrintButton } from "@/components/PrintButton";
+import { packFileName } from "@/lib/pack-file-name";
 import { getActivityByOrganizerToken } from "@/server/activities";
 import { getCurrentFinalPack } from "@/server/final-pack";
 
 export const dynamic = "force-dynamic";
+
+// 打印预览与“另存为 PDF”的默认文件名取 document 标题
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ organizerToken: string }>;
+}): Promise<Metadata> {
+  const { organizerToken } = await params;
+  const activity = getActivityByOrganizerToken(organizerToken);
+  if (!activity) return {};
+  return { title: packFileName(activity.brief.name) };
+}
 
 export default async function FinalPackPage({
   params,
