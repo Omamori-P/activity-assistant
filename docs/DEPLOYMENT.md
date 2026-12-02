@@ -126,6 +126,6 @@ curl -X POST -H "Authorization: Bearer $env:RETENTION_ADMIN_TOKEN" http://127.0.
 - HTTP 自动化测试通过：17 个文件、71 个用例全部通过（`npm test`）。
 - TypeScript 类型检查通过（`npm run typecheck`）。
 - 生产构建通过（`npm run build`，Next.js 16.4.6）。
-- Windows 桌面安装包 0.1.4 已构建，见根目录 README 的桌面版说明。
+- Windows 桌面安装包 0.1.5 已基于提交 `ee7aede` 重新构建，见根目录 README 的桌面版说明。
 
 生产公网部署所需的 HTTPS、访问限流和备份加密仍不在课程原型验证范围内。
